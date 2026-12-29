@@ -1,0 +1,12 @@
+{
+  "name": "OpenDocs",
+  "short_name": "OpenDocs",
+  "description": "한글(HWP·HWPX), Word, Excel, PowerPoint, PDF를 서버 업로드와 광고 없이 기기에서 편집하는 오프라인 통합 문서 편집기",
+  "lang": "ko",
+  "categories": ["productivity", "utilities"],
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f8",
+  "theme_color": "#1d4ed8",
+  "icons": []
+}

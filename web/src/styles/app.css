@@ -1,0 +1,501 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.scan-dialog[data-keyboard] {
+  --scan-inset: max(8px, env(safe-area-inset-top, 0px));
+  position: fixed;
+  top: calc(var(--scan-top) + var(--scan-inset));
+  bottom: auto;
+  margin-block: 0;
+  height: calc(var(--scan-height) - var(--scan-inset) - 10px);
+  max-height: none;
+}
+.scan-dialog[data-keyboard] > div {
+  height: 100%;
+  max-height: 100%;
+  padding: 10px;
+  gap: 6px;
+  overscroll-behavior: contain;
+}
+.scan-dialog[data-keyboard] .scan-page > div {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.scan-dialog[data-keyboard] .scan-page > div:last-child {
+  min-height: 48px;
+}
+
+:root {
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --canvas: #ececef;
+  --paper: #ffffff;
+  --border: #e4e4e7;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --accent: #1d4ed8;
+  --accent-soft: #eff6ff;
+}
+
+.dark {
+  --bg: #111113;
+  --surface: #18181b;
+  --surface-muted: #202024;
+  --canvas: #0c0c0e;
+  --paper: #1c1c20;
+  --border: #2c2c31;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family:
+    'Pretendard Variable',
+    'Pretendard',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Apple SD Gothic Neo',
+    'Noto Sans KR',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Shared compact editor toolbar primitives */
+.toolbar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.toolbar-icon-btn:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+.toolbar-icon-btn.active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  flex-shrink: 0;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+}
+
+.toolbar-btn.active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toolbar-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.toolbar-seg.active {
+  background-color: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 18px;
+  background-color: var(--border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+/* Rich Text & Markdown Document Typography */
+.rich-editor-content .ProseMirror {
+  outline: none;
+  min-height: 820px;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--text-primary);
+}
+
+.rich-editor-content .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-secondary);
+  opacity: 0.6;
+  pointer-events: none;
+  height: 0;
+}
+
+.rich-editor-content h1,
+.markdown-body h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 0 0 0.85rem;
+  letter-spacing: -0.02em;
+}
+
+.rich-editor-content h2,
+.markdown-body h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 1.5rem 0 0.65rem;
+  letter-spacing: -0.015em;
+}
+
+.rich-editor-content h3,
+.markdown-body h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 1.25rem 0 0.45rem;
+}
+
+.rich-editor-content p,
+.markdown-body p {
+  margin: 0.45rem 0;
+}
+
+.rich-editor-content ul,
+.markdown-body ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.6rem 0;
+}
+
+.rich-editor-content ol,
+.markdown-body ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.6rem 0;
+}
+
+.rich-editor-content blockquote,
+.markdown-body blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+  color: var(--text-secondary);
+  margin: 0.8rem 0;
+}
+
+.rich-editor-content table,
+.markdown-body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  font-size: 14px;
+}
+
+.rich-editor-content th,
+.rich-editor-content td,
+.markdown-body th,
+.markdown-body td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  vertical-align: top;
+}
+
+.rich-editor-content th,
+.markdown-body th {
+  background-color: var(--surface-muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.rich-editor-content img,
+.markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  margin: 0.75rem 0;
+}
+
+.rich-editor-content code,
+.markdown-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  background-color: var(--surface-muted);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+}
+
+.rich-editor-content pre,
+.markdown-body pre {
+  background-color: var(--surface-muted);
+  padding: 0.9rem 1rem;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+}
+
+.rich-editor-content pre code,
+.markdown-body pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.rich-editor-content hr,
+.markdown-body hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.25rem 0;
+}
+
+.rich-editor-content mark {
+  background-color: #fef08a;
+  color: #18181b;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.rich-editor-content a {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rich-page-view {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 1122px,
+    rgba(148, 163, 184, 0.45) 1122px,
+    rgba(148, 163, 184, 0.45) 1123px
+  );
+}
+
+.hangul-svg-host {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.hangul-svg-host > svg,
+.hangul-svg-host .hangul-svg-inner,
+.hangul-svg-host .hangul-svg-inner > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Safe-area & touch scrolling utilities */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-x {
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+}
+
+.editor-subbar {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.editor-subbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Compact header: secondary editor tools live in the workspace drawer. */
+@media (max-width: 639px) {
+  .toolbar-btn.mobile-desktop-action,
+  .toolbar-icon-btn.mobile-desktop-action { display: none; }
+}
+
+/* Mobile touch ergonomics */
+@media (max-width: 767px) {
+  .toolbar-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .toolbar-btn {
+    height: 36px;
+    padding: 0 11px;
+  }
+
+  .toolbar-seg {
+    height: 32px;
+    padding: 0 10px;
+  }
+
+  .mobile-action-btn {
+    min-height: 44px;
+    min-width: 56px;
+  }
+
+  .rich-editor-content .ProseMirror,
+  .editor-subbar input,
+  .editor-subbar select {
+    font-size: 16px;
+  }
+}
+
+/* Darken fixed-format paper only on screen. No filter enters the canvas,
+   print renderer, exported document, pixel comparisons or OCR input. */
+@media screen {
+  .dark main :is([data-paper-preview], .hangul-svg-host, [data-pdf-page-id] > .relative,
+    [data-testid="pdf-thumb-canvas"], [data-testid="xlsx-layout-sheet"],
+    [data-testid="pptx-layout-canvas"]) {
+    filter: invert(0.91) hue-rotate(180deg);
+  }
+  .dark main :is(.hangul-svg-host, [data-paper-preview]) :is(img, image) {
+    filter: hue-rotate(180deg) invert(1);
+  }
+  .review-highlight {
+    outline: 3px solid #e88911 !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(255, 183, 24, .28);
+  }
+}
+
+/* Keep the touch home when rotating a phone across the sm breakpoint. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .compact-home { display: block; }
+  .wide-home { display: none; }
+  .compact-home > div { padding-top: 0.75rem; }
+}
+
+.compact-home {
+  padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .compact-home :is(button, select),
+  .recent-dialog :is(button, select, label) {
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  .recent-dialog {
+    max-height: min(85dvh, calc(100dvh - 2 * max(env(safe-area-inset-top), env(safe-area-inset-bottom))));
+    max-width: min(28rem, calc(100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))));
+  }
+
+  .recent-dialog button { height: auto; }
+}
+
+/* Keep the same action order across phone rotation and tablet split view. */
+@media (max-width: 639px), (pointer: coarse) and (max-width: 1023px) {
+  .quick-tools {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding-block-start: 4px;
+    padding-block-end: max(4px, env(safe-area-inset-bottom));
+  }
+  .quick-tools .mobile-action-btn {
+    min-width: 0;
+    min-height: 48px;
+    line-height: 1.2;
+    border-radius: 8px;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .quick-tools svg { width: 18px; height: 18px; }
+  .quick-tools button:is(:active, [aria-pressed="true"], [aria-expanded="true"]) {
+    background: var(--surface-muted);
+    color: var(--accent);
+  }
+  .compact-convert { display: flex; }
+  header :is(.wide-convert, .mobile-desktop-action, [data-testid="show-output"], [data-testid="submission-check"], [data-testid="header-batch-btn"], [data-testid="mac-quicklook-btn"]) { display: none; }
+  body:has([data-original-input-tools]) .quick-tools { display: none; }
+}
+@media (pointer: coarse) and (min-width: 540px) and (max-width: 1023px) {
+  .quick-tools .mobile-action-btn { flex-direction: row; gap: 6px; font-size: 12px; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .quick-tools { padding-block-start: 0; }
+  .quick-tools .mobile-action-btn { min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  .pdf-page-strip { padding: 4px 8px; }
+  .pdf-page-strip > div {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    min-width: 76px;
+    padding: 4px 8px;
+  }
+  .pdf-page-strip canvas { width: 36px; height: 52px; }
+  .pdf-page-strip nav button { padding: 4px 8px; }
+  .pdf-page-strip nav span { -webkit-line-clamp: 2; }
+}
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  .editor-subbar.rich-tools { padding-block: 0; min-height: 45px; }
+  .rich-tools button { min-height: 44px; min-width: 44px; }
+  [data-testid="rich-status-bar"] > div > span:last-child:not(:first-child),
+  body:has([data-original-input-tools]) [data-testid="rich-status-bar"] > span { display: none; }
+}
+@media (max-height: 500px) and (max-width: 1023px) {
+  [data-testid="rich-status-bar"] > span { display: none; }
+  .pdf-page-strip nav span { -webkit-line-clamp: 1; }
+  .pdf-page-strip canvas { width: 26px; height: 36px; }
+}
+
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  html[data-keyboard-open="true"]:not([data-toolbar-expanded="true"]) .quick-tools,
+  html[data-keyboard-open="true"]:not([data-toolbar-expanded="true"]) [data-testid="rich-status-bar"],
+  html[data-keyboard-open="true"]:not([data-toolbar-expanded="true"]) .pdf-page-strip,
+  html[data-keyboard-open="true"]:not([data-toolbar-expanded="true"]) .editor-subbar.rich-tools {
+    display: none;
+  }
+}

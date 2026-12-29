@@ -1,0 +1,23 @@
+@import './parts.css';
+/* 편집기 쪽 색을 앱 색에 맞춘다 */
+:root{--surface:var(--card);--surface-muted:var(--soft);--border:var(--line);--text-primary:var(--ink);--text-secondary:var(--ink2);--canvas:#E3E6EA;--fs:1}
+:root[data-dark="1"]{--accent:#5B70F2;--canvas:#0C0D0F;--paper:#1E2025}
+:root[data-dark="1"] .btn{color:#fff}
+.ad-bar{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top));flex:none}
+.ad-save{margin:0 8px 0 4px;min-height:40px!important;padding:6px 14px!important}.ad-save:disabled{background:var(--soft);color:var(--sub)}
+.ad-wait{flex:1;display:grid;place-items:center;align-content:center;gap:14px;color:var(--sub);text-align:center;padding:24px;background:var(--canvas)}
+.ad-wait i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:adspin .8s linear infinite}@keyframes adspin{to{transform:rotate(1turn)}}
+.ad .quick-tools{display:none}
+/* 손가락 크기와 글자 — 입력칸 글자가 16px 보다 작으면 폰이 화면을 멋대로 키운다 */
+.ad .toolbar-icon-btn{width:40px;height:40px;border-radius:10px}.ad .toolbar-btn{height:40px;font-size:13px;border-radius:10px;padding:0 12px}
+.ad :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){font-size:16px}
+/* 글꼴·빈칸 안내와 아래 상태줄은 좁은 화면에서 문서를 가려 앱에선 뺀다 */
+.ad :is([data-testid$="-font-notice"],[data-testid="docx-blank-status"],[data-testid="rich-status-bar"]){display:none}
+/* 보는 동안(엑셀) */
+.ad-read :is(.editor-subbar,[data-testid="sheet-fill-handle"],[aria-label="새 시트 추가"],[aria-label="현재 시트 삭제"],[aria-label="시트 이름 변경"]){display:none}
+.ad-read main input:not([type=range],[data-find] *){pointer-events:none;background:none;border-color:transparent}
+/* PPT 고치기: 안내 한 줄·쪽수는 접히지 않게 */
+.ad [data-testid="pptx-layout-view"]>div:first-child :is(.tabular-nums,[role=group]){white-space:nowrap;flex:none}.ad [data-testid="pptx-layout-view"]>div:nth-last-child(1){padding:8px}
+/* 고른 칸에 달린 메모 */
+.ad-chip{position:fixed;left:16px;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 16px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 4px 18px #0004;text-align:left;font-size:.9375rem}
+.ad-chip svg{width:22px;height:22px;fill:#F08C00;flex:none}.ad-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ad-chip b{font-weight:600}

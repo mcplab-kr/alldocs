@@ -1,0 +1,9 @@
+이 앱은 아래 무료 공개 부품으로 만들었습니다. 만든 분들께 고맙습니다.
+
+본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
+
+■ libarchive-android (Hai Zhang) — Apache License 2.0 / libarchive — New BSD License
+■ AndroidX (The Android Open Source Project) — Apache License 2.0
+   Apache License 2.0 전문: https://www.apache.org/licenses/LICENSE-2.0
+
+■ 이 앱(다열어) — GPL-3.0. 소스: https://github.com/mcplab-kr/alldocs
