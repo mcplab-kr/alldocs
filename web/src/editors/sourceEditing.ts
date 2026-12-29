@@ -1,3 +1,4 @@
+import { t as say } from '../i18n';
 import { Extension, type Editor } from '@tiptap/react';
 import { Plugin, type Transaction } from '@tiptap/pm/state';
 import { DOMSerializer, type Node as PMNode } from '@tiptap/pm/model';
@@ -58,12 +59,12 @@ export function sourceBinding(current: () => RichDocumentModel, onBlocked?: (mes
             const model = current();
             if (!tx.docChanged || tx.getMeta('preventUpdate') || (!model.formMode && !model.layoutLocked)) return true;
             try {
-              if (!model.native) throw Error('원본 위치를 확인할 수 없습니다.');
-              if (tx.before.childCount !== tx.doc.childCount) throw Error('원본 고정 중에는 문단 수를 바꿀 수 없습니다.');
+              if (!model.native) throw Error(say('원본 위치를 확인할 수 없습니다.', 'Couldn\'t find that place in the original.'));
+              if (tx.before.childCount !== tx.doc.childCount) throw Error(say('원본 고정 중에는 문단 수를 바꿀 수 없습니다.', 'Paragraphs can\'t be added or removed while the original layout is locked.'));
               recordTransaction(model.native, tx, tx.doc, !!model.formMode);
               return true;
             } catch (error) {
-              onBlocked?.(error instanceof Error ? error.message : '원본 양식을 바꾸는 편집입니다.');
+              onBlocked?.(error instanceof Error ? error.message : say('원본 양식을 바꾸는 편집입니다.', 'This edit would change the original layout.'));
               return false;
             }
           },
@@ -76,7 +77,7 @@ export function sourceBinding(current: () => RichDocumentModel, onBlocked?: (mes
 function runs(node: PMNode) {
   const result: Inline[] = [];
   node.forEach((n) => {
-    if (!n.isText) throw Error('문단 내부의 개체나 줄바꿈을 변경했습니다.');
+    if (!n.isText) throw Error(say('문단 내부의 개체나 줄바꿈을 변경했습니다.', 'An object or line break inside a paragraph changed.'));
     const style: RunStyle = {};
     for (const mark of n.marks) {
       const key = mark.type.name;
@@ -92,7 +93,7 @@ function runs(node: PMNode) {
         key === 'highlight'
       ) {
         style[key] = true;
-      } else throw Error('링크나 코드 서식을 변경했습니다.');
+      } else throw Error(say('링크나 코드 서식을 변경했습니다.', 'Link or code formatting changed.'));
     }
     result.push({ text: n.text!, style });
   });
@@ -123,7 +124,7 @@ function recordTransaction(native: NativeRich, tx: Transaction, doc: PMNode, for
       !left.content.append(right.content).eq(whole.content) ||
       smaller.content.content.slice(i + 1).some((node, k) => !node.eq(bigger.child(i + 2 + k)))
     ) {
-      throw Error('문서 구조가 변경됐습니다.');
+      throw Error(say('문서 구조가 변경됐습니다.', 'The document structure changed.'));
     }
     return changeBoundary(native, {
       op: split ? 'split_paragraph' : 'join_paragraph',
@@ -139,10 +140,10 @@ function recordTransaction(native: NativeRich, tx: Transaction, doc: PMNode, for
   // Compare only changed branches of the persistent editor tree. Never infer targets by text.
   function visit(a: PMNode, b: PMNode, pos: number) {
     if (a === b || a.eq(b)) return;
-    if (!a.sameMarkup(b)) throw Error('문단 또는 표의 구조나 속성이 달라졌습니다.');
+    if (!a.sameMarkup(b)) throw Error(say('문단 또는 표의 구조나 속성이 달라졌습니다.', 'A paragraph or table changed its structure.'));
     if (a.isTextblock) {
       const index = positions.get(a.attrs.sourceId);
-      if (index === undefined) throw Error('원본 문단 위치를 찾지 못했습니다.');
+      if (index === undefined) throw Error(say('원본 문단 위치를 찾지 못했습니다.', 'Couldn\'t find that paragraph in the original.'));
       const start = step?.from - pos,
         end = step?.to - pos;
       const exact =
@@ -152,7 +153,7 @@ function recordTransaction(native: NativeRich, tx: Transaction, doc: PMNode, for
       native = recordParagraph(native, index, runs(a), runs(b), formMode, exact);
       return;
     }
-    if (a.childCount !== b.childCount || a.isLeaf) throw Error('문서 구조가 변경됐습니다.');
+    if (a.childCount !== b.childCount || a.isLeaf) throw Error(say('문서 구조가 변경됐습니다.', 'The document structure changed.'));
     a.forEach((c, offset, i) => visit(c, b.child(i), pos + offset + 1));
   }
   visit(tx.before, doc, 0);
@@ -169,7 +170,7 @@ export function recordInput(model: RichDocumentModel, editor: Editor, tx: Transa
   }
   try {
     if (native.unsupported || native.projection !== model.html)
-      throw Error(native.unsupported ?? '원본 위치가 바뀌었습니다.');
+      throw Error(native.unsupported ?? say('원본 위치가 바뀌었습니다.', 'The original position changed.'));
     const recorded = recordTransaction(native, tx, editor.state.doc, !!model.formMode);
     return { ...model, html, native: { ...recorded, projection: html } };
   } catch (err) {

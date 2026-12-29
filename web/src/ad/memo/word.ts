@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import type { PrintTextRun } from '../../platform/officeLayout';
 import { layoutHit } from '../../platform/layoutHit';
 import { anchorParagraph } from '../../formats/nativeRich';
@@ -57,7 +58,7 @@ export async function wordNotes(bytes: Uint8Array, sheet: Sheet): Promise<Notes>
       };
       const body = all(doc, 'body')[0]; if (body) walk(body, null); n = new Map();
       for (const [p, m] of at) { const path = anchorParagraph(p, main).layoutKey; if (path) for (const [k, [from, to]] of m) { const l = keys.get(k) ?? []; l.push({ path, from, to }); keys.set(k, l); } }
-      for (const c of cs) { const id = attr(c, 'id')!; const d = attr(c, 'date'); list.push({ id, who: attr(c, 'author') || '이름 없음', at: d ? new Date(d.replace(/Z$/, '')).getTime() || 0 : 0, text: said(c), on: short(on.get(id) ?? ''), parent: up.get(id) }); }
+      for (const c of cs) { const id = attr(c, 'id')!; const d = attr(c, 'date'); list.push({ id, who: attr(c, 'author') || tx('이름 없음', 'No name'), at: d ? new Date(d.replace(/Z$/, '')).getTime() || 0 : 0, text: said(c), on: short(on.get(id) ?? ''), parent: up.get(id) }); }
     }
   }
 
@@ -127,8 +128,8 @@ export async function wordNotes(bytes: Uint8Array, sheet: Sheet): Promise<Notes>
     list, locate,
     async spot(p, x, y) {
       const runs = await sheet.runs(p); const [Wd, H] = sheet.sizes[p]; const hit = layoutHit(runs, x * Wd, y * H); const src = hit?.docx?.source;
-      if (!hit || !src || src.story !== 'body') throw Error(hit && src ? '머리말·꼬리말에는 메모를 달 수 없어요' : NOPE);
-      const path = src.path.join('/'); const para = (await paragraphs()).get(path); if (!para) throw Error('이 자리에는 메모를 달 수 없어요. 옆 문단을 눌러 주세요');
+      if (!hit || !src || src.story !== 'body') throw Error(hit && src ? tx('머리말·꼬리말에는 메모를 달 수 없어요', 'You can\'t comment on headers or footers') : NOPE);
+      const path = src.path.join('/'); const para = (await paragraphs()).get(path); if (!para) throw Error(tx('이 자리에는 메모를 달 수 없어요. 옆 문단을 눌러 주세요', 'You can\'t comment here. Tap a nearby paragraph'));
       const mine = runs.filter((r) => r.docx?.source?.story === 'body' && r.docx.source.path.join('/') === path); const whole = textOf(para); const P = bare(whole); if (!P) throw Error(NOPE);
       const S = bare(mine.map((r) => r.text).join('')); const off = P === S ? 0 : P.indexOf(S) >= 0 && P.indexOf(S) === P.lastIndexOf(S) ? P.indexOf(S) : -1;
       const wide: Spot = { p, label: short(whole), key: { path, from: 0, to: P.length } satisfies Key, r: mine.map((r) => [r.x / Wd, r.y / H, r.width / Wd, r.height / H]) }; if (off < 0) return wide;
@@ -138,18 +139,18 @@ export async function wordNotes(bytes: Uint8Array, sheet: Sheet): Promise<Notes>
       return { p, r, label: short(Array.from(whole).slice(a, b).join('')), key: { path, from, to } satisfies Key, wide: to - from < P.length ? wide : undefined };
     },
     async apply(c: Change) {
-      const doc = await z.xml(main); if (doc.documentElement.namespaceURI !== W) throw Error('이 워드 문서는 드문 꼴이라 메모를 저장할 수 없어요');
+      const doc = await z.xml(main); if (doc.documentElement.namespaceURI !== W) throw Error(tx('이 워드 문서는 드문 꼴이라 메모를 저장할 수 없어요', 'This Word file has an unusual structure, so comments can\'t be saved'));
       if (c.op === 'add') {
         const k = c.spot.key as Key; const p = (await paragraphs()).get(k.path)!; const id = await create(c.who, c.text); const end = cut(p, k.to, true); p.insertBefore(el(doc, 'commentRangeEnd', id), end); p.insertBefore(refRun(doc, id), end);
         p.insertBefore(el(doc, 'commentRangeStart', id), cut(p, k.from, false)); z.touch(main);
       } else if (c.op === 'reply') {
         const top = list.find((m) => m.id === c.id)?.parent ?? c.id; const id = await create(c.who, c.text, top); const find = (n: string, i: string) => all(doc, n).filter((e) => e.namespaceURI === W && attr(e, 'id') === i);
         const kin = [top, ...list.filter((m) => m.parent === top).map((m) => m.id)]; const last = (n: string) => kin.flatMap((i) => find(n, i)).reduce<Element | undefined>((a, e) => (!a || a.compareDocumentPosition(e) & 4 ? e : a), undefined);
-        const start = last('commentRangeStart'); const ref = last('commentReference'); const run = ref?.parentElement; if (!run) throw Error('이 메모에는 답글을 달 수 없어요');
+        const start = last('commentRangeStart'); const ref = last('commentReference'); const run = ref?.parentElement; if (!run) throw Error(tx('이 메모에는 답글을 달 수 없어요', 'You can\'t reply to this comment'));
         if (start) { start.after(el(doc, 'commentRangeStart', id)); run.after(el(doc, 'commentRangeEnd', id), refRun(doc, id)); } else run.after(refRun(doc, id)); z.touch(main);
       } else {
         const d = await edit.comments(); z.touch(cRel!.path); const node = (i: string) => all(d, 'comment').find((k) => attr(k, 'id') === i);
-        if (c.op === 'edit') { const n = node(c.id)!; if (['drawing', 'pict', 'object', 'hyperlink', 'altChunk', 'tbl', 'AlternateContent'].some((k) => all(n, k).length)) throw Error('그림이나 링크가 든 메모라 고치면 그것이 사라져요. 답글로 이어 써 주세요'); const old = attr(lastPara(n), 'paraId') ?? paraId(); write(d, n, c.text, old); }
+        if (c.op === 'edit') { const n = node(c.id)!; if (['drawing', 'pict', 'object', 'hyperlink', 'altChunk', 'tbl', 'AlternateContent'].some((k) => all(n, k).length)) throw Error(tx('그림이나 링크가 든 메모라 고치면 그것이 사라져요. 답글로 이어 써 주세요', 'This comment has an image or link that editing would remove. Add a reply instead')); const old = attr(lastPara(n), 'paraId') ?? paraId(); write(d, n, c.text, old); }
         else {
           const gone = [c.id, ...list.filter((m) => m.parent === c.id).map((m) => m.id)]; const pids = new Set<string>(); for (const i of gone) { const n = node(i); if (n) { for (const p of all(n, 'p')) { const v = attr(p, 'paraId'); if (v) pids.add(v.toUpperCase()); } n.remove(); } }
           const ids = new Set(gone); for (const n of ['commentRangeStart', 'commentRangeEnd', 'commentReference']) for (const e of all(doc, n)) if (ids.has(attr(e, 'id') ?? '')) { const r = e.parentElement!; e.remove(); if (n === 'commentReference' && r.localName === 'r' && [...r.children].every((k) => k.localName === 'rPr')) r.remove(); } z.touch(main);

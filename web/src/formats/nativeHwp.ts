@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import CFB from 'cfb';
 import type { HwpDocument } from '@rhwp/core';
 import type { RichDocumentModel } from '../types/document';
@@ -22,7 +23,7 @@ function archive(bytes: Uint8Array) {
   const header = new Uint8Array(content);
   if (new TextDecoder().decode(header.subarray(0, 17)) !== 'HWP Document File') throw Error('HWP 5 문서가 아닙니다.');
   const flags = new DataView(header.buffer).getUint32(36, true);
-  if (flags & 0x06) throw Error('암호 또는 배포용 HWP 문서는 직접 저장할 수 없습니다.');
+  if (flags & 0x06) throw Error(tx('암호 또는 배포용 HWP 문서는 직접 저장할 수 없습니다.', 'Password-protected or distribution-only HWP files can\'t be saved.'));
   return file;
 }
 
@@ -184,7 +185,7 @@ export async function parseNativeHwp(bytes: Uint8Array): Promise<RichDocumentMod
 }
 
 function requireSuccess(raw: string) {
-  if (JSON.parse(raw).ok !== true) throw Error('한글 엔진이 원본 변경을 적용하지 못했습니다.');
+  if (JSON.parse(raw).ok !== true) throw Error(tx('한글 엔진이 원본 변경을 적용하지 못했습니다.', 'Couldn\'t apply the change to this HWP file.'));
 }
 
 function styleProps(style: RunStyle, existing: Style) {
@@ -294,12 +295,12 @@ export async function serializeNativeHwp(model: RichDocumentModel): Promise<{ by
         [...before.styles].some(([id, style]) => edited.styles.has(id) &&
           JSON.stringify(style) !== JSON.stringify(edited.styles.get(id))) ||
         edited.paragraphs.some((p, i) => p.id !== native.paragraphs[i].id || p.text !== native.paragraphs[i].text))
-      throw Error('HWP 본문 또는 표 구조가 달라져 저장을 중단했습니다.');
+      throw Error(tx('HWP 본문 또는 표 구조가 달라져 저장을 중단했습니다.', 'Not saved: the HWP structure would have changed.'));
     const result = doc.exportHwpWithReport();
     try {
       const report = JSON.parse(result.contentLoss());
       if (report.outputFormat !== 'hwp' || report.count !== 0 || report.losses?.length !== 0)
-        throw Error('한글 엔진이 HWP 내용 손실을 감지해 저장을 중단했습니다.');
+        throw Error(tx('한글 엔진이 HWP 내용 손실을 감지해 저장을 중단했습니다.', 'Not saved: part of the HWP content would have been lost.'));
       const bytes = result.takeBytes();
       verifyStreams(archive(originalBytes), bytes);
       const reopened = new HwpDocument(bytes);
@@ -309,7 +310,7 @@ export async function serializeNativeHwp(model: RichDocumentModel): Promise<{ by
             JSON.stringify([...saved.styles]) !== JSON.stringify([...edited.styles]) ||
             JSON.stringify([...saved.fingerprints]) !== JSON.stringify([...edited.fingerprints]) ||
             saved.html !== edited.html || JSON.stringify(saved.paragraphs) !== JSON.stringify(edited.paragraphs))
-          throw Error('HWP 저장본을 다시 열었을 때 문서 구조나 서식이 달라졌습니다.');
+          throw Error(tx('HWP 저장본을 다시 열었을 때 문서 구조나 서식이 달라졌습니다.', 'Not saved: the HWP file didn\'t match after saving.'));
         return { bytes, log: [...log, 'hwp: verified binary round trip'] };
       } finally { reopened.free(); }
     } finally { result.free(); }

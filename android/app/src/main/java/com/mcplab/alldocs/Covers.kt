@@ -30,7 +30,7 @@ class Pdf(f: File, pass: String?) : AutoCloseable {
     }
     /** 낱말이 든 쪽과 자리(쪽 크기에 대한 비율) — 200곳까지 */
     fun find(q: String): org.json.JSONArray {
-        if (Build.VERSION.SDK_INT < 35) throw Extract.Unsupported("이 폰의 안드로이드 판에서는 PDF 속 찾기가 안 됩니다")
+        if (Build.VERSION.SDK_INT < 35) throw Extract.Unsupported(L("이 폰의 안드로이드 판에서는 PDF 속 찾기가 안 됩니다", "Searching inside PDFs needs a newer Android version"))
         val out = org.json.JSONArray()
         for (i in 0 until count) { if (out.length() >= 200) break
             synchronized(this) { r.openPage(i).use { p -> p.searchText(q).forEach { m -> out.put(org.json.JSONObject().put("p", i).put("r", org.json.JSONArray().apply { m.bounds.forEach { b -> put(org.json.JSONArray().put(b.left / p.width).put(b.top / p.height).put(b.width() / p.width).put(b.height() / p.height)) } })) } } } }

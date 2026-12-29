@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { PDFDocument, PDFName, PDFNumber, StandardFonts, concatTransformationMatrix, degrees,
   popGraphicsState, pushGraphicsState, rgb, type PDFPage } from 'pdf-lib';
 import {inspectPdfOriginal,originalPdfBytes} from './pdfOriginal';
@@ -134,8 +135,8 @@ export async function serializePdf(
   const samePages=model.pages.length===baseSrc.getPageCount() &&
     model.pages.every((p,i)=>p.sourceIndex===i&&!p.externalPdfBytes&&!p.rotation);
   if (samePages && !model.annotations.length) return original;
-  if (model.original?.restricted) throw Error('암호화 또는 서명된 PDF의 원본 저장을 지원하지 않습니다.');
-  if (model.layoutLocked && !samePages) throw Error('원본 고정 중에는 PDF 쪽 수와 순서, 회전을 바꿀 수 없습니다.');
+  if (model.original?.restricted) throw Error(tx('암호화 또는 서명된 PDF의 원본 저장을 지원하지 않습니다.', 'Encrypted or signed PDFs can\'t be saved in place.'));
+  if (model.layoutLocked && !samePages) throw Error(tx('원본 고정 중에는 PDF 쪽 수와 순서, 회전을 바꿀 수 없습니다.', 'Pages can\'t be added, moved or rotated while the original is locked.'));
   const outDoc = samePages ? baseSrc : await PDFDocument.create();
   const asciiFont = await outDoc.embedFont(StandardFonts.Helvetica);
 

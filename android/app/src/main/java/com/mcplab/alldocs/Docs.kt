@@ -42,7 +42,7 @@ class Docs(private val ctx: Context) {
         private val SCAN = KIND.filterValues { it != "code" }.keys
         /** 폰은 이름을 255바이트까지만 받는다(한글 한 자 = 3바이트, 맥에서 온 풀린 한글은 더 길다) */
         fun fit(name0: String): String {
-            val n = java.text.Normalizer.normalize(name0.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1f]"), "_"), java.text.Normalizer.Form.NFC).trim().ifEmpty { "문서" }
+            val n = java.text.Normalizer.normalize(name0.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1f]"), "_"), java.text.Normalizer.Form.NFC).trim().ifEmpty { L("문서", "Document") }
             val dot = n.lastIndexOf('.').takeIf { it > 0 && n.length - it <= 12 } ?: n.length; var stem = n.substring(0, dot); val tail = n.substring(dot)
             while ((stem + tail).toByteArray().size > 230) { stem = stem.dropLast(1); if (stem.last().isHighSurrogate()) stem = stem.dropLast(1) }
             return stem + tail
@@ -77,7 +77,7 @@ class Docs(private val ctx: Context) {
     private fun row(c: Cursor) = Doc(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getLong(5), c.getLong(6), c.getLong(7), c.getDouble(8), c.getString(9), c.getInt(10) == 1, c.getString(11) ?: "")
     private fun many(sql: String, vararg a: String): List<Doc> = db.rawQuery(sql, a).use { c -> ArrayList<Doc>(c.count).apply { while (c.moveToNext()) add(row(c)) } }
     fun get(id: Long): Doc? = many("SELECT $cols FROM docs WHERE id=?", "$id").firstOrNull()
-    fun need(id: Long): Doc = get(id) ?: throw IllegalStateException("목록에 없는 문서입니다")
+    fun need(id: Long): Doc = get(id) ?: throw IllegalStateException(L("목록에 없는 문서입니다", "This document is no longer in the list"))
     private fun like(q: String) = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
     fun pref(k: String): String? = db.rawQuery("SELECT v FROM pref WHERE k=?", arrayOf(k)).use { if (it.moveToFirst()) it.getString(0) else null }
@@ -122,7 +122,7 @@ class Docs(private val ctx: Context) {
 
     // ── 폰 훑기 ─────────────────────────────────────────────
     private val root = Environment.getExternalStorageDirectory()
-    fun folderName(f: File): String { val p = (f.parent ?: "").removePrefix(root.path).trim('/'); return if (p.isEmpty()) "내장 저장공간" else p }
+    fun folderName(f: File): String { val p = (f.parent ?: "").removePrefix(root.path).trim('/'); return if (p.isEmpty()) L("내장 저장공간", "Internal storage") else p }
 
     fun put(f: File, uri: String? = null, shown: String = f.name, folder: String = folderName(f)): Long {
         val v = ContentValues().apply { put("path", f.path); put("uri", uri); put("name", shown); put("kind", kindOf(shown)); put("folder", folder); put("size", f.length()); put("mtime", f.lastModified()); put("gone", 0) }
@@ -178,8 +178,8 @@ class Docs(private val ctx: Context) {
 
     // ── 남의 앱이 건넨 문서 ────────────────────────────────
     fun fromUri(u: Uri, flags: Int): Long {
-        if (u.scheme == "file") { val f = File(u.path!!).canonicalFile; if (f.path.startsWith(root.path) && f.canRead()) return put(f); throw IllegalStateException("이 파일을 읽을 수 없습니다") }
-        var name = "문서"; var size = -1L
+        if (u.scheme == "file") { val f = File(u.path!!).canonicalFile; if (f.path.startsWith(root.path) && f.canRead()) return put(f); throw IllegalStateException(L("이 파일을 읽을 수 없습니다", "This file can't be read")) }
+        var name = L("문서", "Document"); var size = -1L
         ctx.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) { it.getString(0)?.let { n -> name = n }; if (!it.isNull(1)) size = it.getLong(1) } }
         if (extOf(name) == "") ctx.contentResolver.getType(u)?.let { t -> android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(t)?.let { name += ".$it" } }
         // 폰에 그 파일이 그대로 있으면 사본 대신 원본을 연다(고친 것이 제자리에 저장된다)
@@ -194,10 +194,10 @@ class Docs(private val ctx: Context) {
         if (flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0) runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or (if (write) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)) }
         val key = MessageDigest.getInstance("SHA-256").digest(u.toString().toByteArray()).take(8).joinToString("") { "%02x".format(it) }
         val dir = File(ctx.filesDir, "inbox/$key").apply { mkdirs() }; name = fit(name); val f = File(dir, name); val tmp = File(dir, "in.part")
-        (ctx.contentResolver.openInputStream(u) ?: throw IllegalStateException("이 파일을 읽을 수 없습니다")).use { pour(it, tmp) }
-        if (!tmp.renameTo(f)) throw IllegalStateException("파일을 옮겨 담지 못했습니다")
+        (ctx.contentResolver.openInputStream(u) ?: throw IllegalStateException(L("이 파일을 읽을 수 없습니다", "This file can't be read"))).use { pour(it, tmp) }
+        if (!tmp.renameTo(f)) throw IllegalStateException(L("파일을 옮겨 담지 못했습니다", "Couldn't copy the file"))
         trimInbox()
-        return put(f, if (write) u.toString() else READONLY, name, "다른 앱에서 받은 문서")
+        return put(f, if (write) u.toString() else READONLY, name, L("다른 앱에서 받은 문서", "From another app"))
     }
     /** 이름·크기만 같은 남의 파일일 수 있어 속까지 견준다 */
     private fun same(u: Uri, f: File) = runCatching { there(u) == hash(f.inputStream()) }.getOrDefault(false)
@@ -219,14 +219,14 @@ class Docs(private val ctx: Context) {
     private fun pour(i: java.io.InputStream, to: File) {
         val most = minOf(2_000_000_000L, ctx.filesDir.usableSpace - 300_000_000L); var sum = 0L; val b = ByteArray(262144); var ok = false
         try {
-            to.outputStream().use { o -> while (true) { val n = i.read(b); if (n < 0) break; sum += n; if (sum > most) throw IllegalStateException("파일이 너무 크거나 저장공간이 모자라 열지 못했습니다"); o.write(b, 0, n) } }
+            to.outputStream().use { o -> while (true) { val n = i.read(b); if (n < 0) break; sum += n; if (sum > most) throw IllegalStateException(L("파일이 너무 크거나 저장공간이 모자라 열지 못했습니다", "The file is too big or storage is full")); o.write(b, 0, n) } }
             ok = true
         } finally { if (!ok) to.delete() }
     }
     /** 압축 안 파일을 꺼낸다. 같은 파일은 늘 같은 자리라 읽던 곳이 이어진다. */
     @Synchronized fun unzipped(key: String, name: String, from: () -> java.io.InputStream): File {
         val dir = File(ctx.filesDir, "inbox/$key").apply { mkdirs() }; val f = File(dir, fit(name.substringAfterLast('/')))
-        if (!f.exists()) { val t = File(dir, "in.part"); from().use { pour(it, t) }; if (!t.renameTo(f)) throw IllegalStateException("파일을 옮겨 담지 못했습니다") }
+        if (!f.exists()) { val t = File(dir, "in.part"); from().use { pour(it, t) }; if (!t.renameTo(f)) throw IllegalStateException(L("파일을 옮겨 담지 못했습니다", "Couldn't copy the file")) }
         dir.setLastModified(System.currentTimeMillis()); trimInbox(); return f
     }
     // ── 묶음 통째로 풀기 ─────────────────────────────────────
@@ -237,17 +237,17 @@ class Docs(private val ctx: Context) {
     fun unpackedDoc(d: Doc, ar: Archive, i: Int): Doc? { val f = File(unpackedAt(d) ?: return null, ar.plan(d.file.nameWithoutExtension)[i]); return if (f.isFile) need(put(f)) else null }
     /** 묶음이 있는 자리에(남이 보낸 사본이면 문서 폴더에) 묶음 이름으로 새 폴더를 만들어 푼다. 숨은 폴더에 다 푼 다음 한 번에 이름을 바꾸므로, 막혀도 치울 것은 그 숨은 폴더뿐이다. */
     fun unpackAll(d: Doc, ar: Archive, step: (Int) -> Unit): File {
-        if (!unzipping.compareAndSet(false, true)) throw IllegalStateException("다른 묶음을 푸는 중입니다. 끝난 뒤 다시 눌러 주세요")
+        if (!unzipping.compareAndSet(false, true)) throw IllegalStateException(L("다른 묶음을 푸는 중입니다. 끝난 뒤 다시 눌러 주세요", "Another archive is being extracted. Try again when it's done"))
         try { return unpack(d, ar, step) } finally { unzipping.set(false) }
     }
     private val unzipping = java.util.concurrent.atomic.AtomicBoolean()
     private fun unpack(d: Doc, ar: Archive, step: (Int) -> Unit): File {
-        val stem = d.file.nameWithoutExtension; val name = fit(stem.trimStart('.').ifEmpty { "묶음" }); var to: File? = null
+        val stem = d.file.nameWithoutExtension; val name = fit(stem.trimStart('.').ifEmpty { L("묶음", "Archive") }); var to: File? = null
         for (dir in listOfNotNull(d.file.parentFile?.takeIf { d.uri == null && it.path.startsWith(root.path) }, Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS).apply { mkdirs() })) {
             File(dir, HALF).deleteRecursively(); val f = File(dir, HALF); if (f.mkdirs()) { to = f; break }
         }
-        val half = to ?: throw IllegalStateException("폴더를 만들지 못했습니다 — 파일 권한을 확인하세요"); var dir = File(half.parentFile, name); var ok = false
-        try { ar.unpackAll(half, stem, step); var k = 1; while (dir.exists()) dir = File(half.parentFile, "$name (${k++})"); ok = half.renameTo(dir); if (!ok) throw IllegalStateException("폴더를 만들지 못했습니다 — 파일 권한을 확인하세요") } finally { if (!ok) half.deleteRecursively() }
+        val half = to ?: throw IllegalStateException(L("폴더를 만들지 못했습니다 — 파일 권한을 확인하세요", "Couldn't create the folder. Check file permission")); var dir = File(half.parentFile, name); var ok = false
+        try { ar.unpackAll(half, stem, step); var k = 1; while (dir.exists()) dir = File(half.parentFile, "$name (${k++})"); ok = half.renameTo(dir); if (!ok) throw IllegalStateException(L("폴더를 만들지 못했습니다 — 파일 권한을 확인하세요", "Couldn't create the folder. Check file permission")) } finally { if (!ok) half.deleteRecursively() }
         val all = dir.walkTopDown().filter { it.isFile }.toList()
         db.beginTransactionNonExclusive(); try { all.forEach { if (extOf(it.name) in SCAN && it.length() > 0) put(it) }; setPref(unzKey(d), dir.path); db.setTransactionSuccessful() } finally { db.endTransaction() }
         android.media.MediaScannerConnection.scanFile(ctx, all.map { it.path }.toTypedArray(), null, null); return dir
@@ -267,7 +267,7 @@ class Docs(private val ctx: Context) {
         val f = d.file; if (!f.exists() || f.length() == 0L) return
         val dir = backupDir(d.id).apply { mkdirs() }; val to = File(dir, "${System.currentTimeMillis()}.${d.ext}"); val tmp = File(dir, "new.part")
         try { f.copyTo(tmp, true); if (tmp.length() != f.length() || !tmp.renameTo(to)) throw java.io.IOException("short") }
-        catch (e: java.io.IOException) { tmp.delete(); throw IllegalStateException("원본을 따로 보관하지 못해 저장을 멈췄습니다(저장공간 확인)", e) }
+        catch (e: java.io.IOException) { tmp.delete(); throw IllegalStateException(L("원본을 따로 보관하지 못해 저장을 멈췄습니다(저장공간 확인)", "Not saved: couldn't back up the original first (check free storage)"), e) }
         kept(dir).drop(5).dropLast(1).forEach { it.delete() }
         val rest = File(ctx.filesDir, "backup").listFiles().orEmpty().flatMap { kept(it).drop(1).dropLast(1) }.sortedByDescending { it.name }; var sum = 0L
         rest.forEach { sum += it.length(); if (sum > 500_000_000) it.delete() }
@@ -275,37 +275,37 @@ class Docs(private val ctx: Context) {
     /** 다 쓴 보관본만, 새것부터 */
     private fun kept(dir: File) = dir.listFiles().orEmpty().filter { it.nameWithoutExtension.toLongOrNull() != null }.sortedByDescending { it.name }
     fun backups(id: Long): JSONArray = JSONArray().apply { kept(backupDir(id)).forEach { put(JSONObject().put("at", it.nameWithoutExtension.toLong()).put("size", it.length())) } }
-    fun restore(id: Long, at: Long): Doc { val d = need(id); val b = File(backupDir(id), "$at.${d.ext}"); if (!b.exists()) throw IllegalStateException("보관본이 없습니다"); val t = File(ctx.cacheDir, "w${System.nanoTime()}"); try { b.copyTo(t, true); return over(id, t, true) } finally { t.delete() } }
+    fun restore(id: Long, at: Long): Doc { val d = need(id); val b = File(backupDir(id), "$at.${d.ext}"); if (!b.exists()) throw IllegalStateException(L("보관본이 없습니다", "That earlier version is gone")); val t = File(ctx.cacheDir, "w${System.nanoTime()}"); try { b.copyTo(t, true); return over(id, t, true) } finally { t.delete() } }
 
     /** 덮어쓰기 — 원본을 먼저 보관하고, 다 쓴 다음 한 번에 바꿔치기한다. */
     @Synchronized fun over(id: Long, src: File, force: Boolean = false, was: Long = 0): Doc {
         val d = need(id)
-        if (d.readonly) throw IllegalStateException("받은 문서라 원래 자리에 저장할 수 없습니다. 새 이름으로 저장하세요")
-        if (src.length() == 0L) throw IllegalStateException("저장할 내용이 비어 있어 멈췄습니다")
+        if (d.readonly) throw IllegalStateException(L("받은 문서라 원래 자리에 저장할 수 없습니다. 새 이름으로 저장하세요", "This file came from another app and can't be saved in place. Use Save as"))
+        if (src.length() == 0L) throw IllegalStateException(L("저장할 내용이 비어 있어 멈췄습니다", "Not saved: the content is empty"))
         if (d.uri != null) {
-            val u = Uri.parse(d.uri); val now = runCatching { there(u) }.getOrNull() ?: throw IllegalStateException("원래 파일에 더는 다가갈 수 없습니다. 새 이름으로 저장하세요")
-            if (!force && now != hash(d.file.inputStream())) throw IllegalStateException("그사이 원래 파일이 바뀌어 덮어쓰지 않았습니다. 새 이름으로 저장하세요")
+            val u = Uri.parse(d.uri); val now = runCatching { there(u) }.getOrNull() ?: throw IllegalStateException(L("원래 파일에 더는 다가갈 수 없습니다. 새 이름으로 저장하세요", "The original file is no longer reachable. Use Save as"))
+            if (!force && now != hash(d.file.inputStream())) throw IllegalStateException(L("그사이 원래 파일이 바뀌어 덮어쓰지 않았습니다. 새 이름으로 저장하세요", "Not saved: the original file changed in the meantime. Use Save as"))
             backup(d)
             // 주소로 쓰는 파일은 바꿔치기를 못 하고 비운 뒤 다시 적는다 — 틀어지면 바로 전 내용을 되돌려 적는다
-            if (runCatching { send(src, u) }.isFailure) throw IllegalStateException(if (runCatching { send(d.file, u) }.isSuccess) "저장하지 못해 원래 내용으로 되돌려 두었습니다. 새 이름으로 저장하세요" else "원래 파일에 다 적지 못했습니다. 지금 새 이름으로 저장하세요(저장하기 전 모습은 앱이 보관해 두었습니다)")
-        } else { fun same() { if (was > 0 && d.file.lastModified() != was) throw IllegalStateException("그사이 원래 파일이 바뀌어 덮어쓰지 않았습니다. 문서를 다시 열어 주세요") }; same(); backup(d); same() }
+            if (runCatching { send(src, u) }.isFailure) throw IllegalStateException(if (runCatching { send(d.file, u) }.isSuccess) L("저장하지 못해 원래 내용으로 되돌려 두었습니다. 새 이름으로 저장하세요", "Couldn't save, so the original was put back. Use Save as") else L("원래 파일에 다 적지 못했습니다. 지금 새 이름으로 저장하세요(저장하기 전 모습은 앱이 보관해 두었습니다)", "The original was only partly written. Use Save as now (the app kept the version from before saving)"))
+        } else { fun same() { if (was > 0 && d.file.lastModified() != was) throw IllegalStateException(L("그사이 원래 파일이 바뀌어 덮어쓰지 않았습니다. 문서를 다시 열어 주세요", "Not saved: the original file changed in the meantime. Open it again")) }; same(); backup(d); same() }
         replace(src, d.file); src.delete(); put(d.file, d.uri, d.name, d.folder); if (d.uri == null) tellMedia(d.file); return need(id)
     }
-    private fun there(u: Uri) = hash(ctx.contentResolver.openInputStream(u) ?: throw java.io.IOException("열 수 없음"))
+    private fun there(u: Uri) = hash(ctx.contentResolver.openInputStream(u) ?: throw java.io.IOException(L("열 수 없음", "Can't open")))
     private fun send(f: File, u: Uri) {
-        (ctx.contentResolver.openOutputStream(u, "wt") ?: throw java.io.IOException("쓸 수 없음")).use { o -> f.inputStream().use { it.copyTo(o, 262144) } }
-        if (there(u) != hash(f.inputStream())) throw java.io.IOException("다르게 읽힘")
+        (ctx.contentResolver.openOutputStream(u, "wt") ?: throw java.io.IOException(L("쓸 수 없음", "Can't write"))).use { o -> f.inputStream().use { it.copyTo(o, 262144) } }
+        if (there(u) != hash(f.inputStream())) throw java.io.IOException(L("다르게 읽힘", "Read back differently"))
     }
     private fun replace(src: File, to: File) {
         val tmp = File(to.parentFile, ".ad${System.nanoTime()}.saving")
         try {
             FileOutputStream(tmp).use { o -> src.inputStream().use { it.copyTo(o, 262144) }; o.fd.sync() }
-            if (tmp.length() != src.length()) throw IllegalStateException("저장공간이 모자라 저장하지 못했습니다")
-            if (!tmp.renameTo(to)) throw IllegalStateException("파일을 바꾸지 못했습니다")
-        } catch (e: java.io.IOException) { throw IllegalStateException("저장하지 못했습니다 — 저장공간이나 권한을 확인하세요", e) } finally { tmp.delete() }
+            if (tmp.length() != src.length()) throw IllegalStateException(L("저장공간이 모자라 저장하지 못했습니다", "Not saved: storage is full"))
+            if (!tmp.renameTo(to)) throw IllegalStateException(L("파일을 바꾸지 못했습니다", "Couldn't replace the file"))
+        } catch (e: java.io.IOException) { throw IllegalStateException(L("저장하지 못했습니다 — 저장공간이나 권한을 확인하세요", "Couldn't save. Check free storage and file permission"), e) } finally { tmp.delete() }
     }
     @Synchronized fun create(name0: String, src: File): Doc {
-        val name = fit(name0.trim().trimStart('.').ifEmpty { "새 문서" })
+        val name = fit(name0.trim().trimStart('.').ifEmpty { L("새 문서", "New document") })
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS).apply { mkdirs() }
         val stem = name.substringBeforeLast('.'); val ext = extOf(name).let { if (it.isEmpty()) "" else ".$it" }; var f = File(dir, name); var i = 1
         while (f.exists()) f = File(dir, "$stem (${i++})$ext")

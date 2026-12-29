@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import { slidePathsInOrder } from '../../formats/pptxAnchors';
 import { layoutHit } from '../../platform/layoutHit';
 import { all, attr, clean, kid, Pkg } from './pkg';
@@ -24,11 +25,11 @@ export async function slideNotes(bytes: Uint8Array, sheet: Sheet): Promise<Notes
       if (!pos) { [x, y] = [0.02, 0.02]; const sp = all(cm, 'spMk')[0]; const id = attr(sp, 'id'); if (id) { const n = all(await z.xml(slides[i]), 'cNvPr').find((e) => attr(e, 'id') === id); const off = n?.parentElement?.parentElement && all(n.parentElement.parentElement, 'off')[0]; if (off) { x = Number(attr(off, 'x')) / 12700 / W; y = Number(attr(off, 'y')) / 12700 / H; } } }
       const r4 = [[Math.max(0, Math.min(0.97, x || 0)), Math.max(0, Math.min(0.97, y || 0)), 0, 0]];
       if (modern) {
-        const id = attr(cm, 'id')!; where.set(id, { part: r.path, node: cm, modern, slide: i }); list.push({ id, who: newNames.get(attr(cm, 'authorId') ?? '') || '이름 없음', at: utc(attr(cm, 'created')), text: lines(kid(cm, 'txBody')), on: '', p: i, r: r4 });
-        for (const q of all(cm, 'reply')) { const k = attr(q, 'id')!; where.set(k, { part: r.path, node: q, modern, slide: i }); list.push({ id: k, parent: id, who: newNames.get(attr(q, 'authorId') ?? '') || '이름 없음', at: utc(attr(q, 'created')), text: lines(kid(q, 'txBody')), on: '', p: i }); }
+        const id = attr(cm, 'id')!; where.set(id, { part: r.path, node: cm, modern, slide: i }); list.push({ id, who: newNames.get(attr(cm, 'authorId') ?? '') || tx('이름 없음', 'No name'), at: utc(attr(cm, 'created')), text: lines(kid(cm, 'txBody')), on: '', p: i, r: r4 });
+        for (const q of all(cm, 'reply')) { const k = attr(q, 'id')!; where.set(k, { part: r.path, node: q, modern, slide: i }); list.push({ id: k, parent: id, who: newNames.get(attr(q, 'authorId') ?? '') || tx('이름 없음', 'No name'), at: utc(attr(q, 'created')), text: lines(kid(q, 'txBody')), on: '', p: i }); }
       } else {
         const id = `${i}/${attr(cm, 'authorId')}/${attr(cm, 'idx')}`; const up = all(cm, 'parentCm')[0]; where.set(id, { part: r.path, node: cm, modern, slide: i });
-        list.push({ id, who: oldNames.get(attr(cm, 'authorId') ?? '') || '이름 없음', at: local(attr(cm, 'dt')), text: (kid(cm, 'text')?.textContent ?? '').trim(), on: '', p: i, parent: up ? `${i}/${attr(up, 'authorId')}/${attr(up, 'idx')}` : undefined, r: up ? undefined : r4 });
+        list.push({ id, who: oldNames.get(attr(cm, 'authorId') ?? '') || tx('이름 없음', 'No name'), at: local(attr(cm, 'dt')), text: (kid(cm, 'text')?.textContent ?? '').trim(), on: '', p: i, parent: up ? `${i}/${attr(up, 'authorId')}/${attr(up, 'idx')}` : undefined, r: up ? undefined : r4 });
       }
     }
   }
@@ -52,9 +53,9 @@ export async function slideNotes(bytes: Uint8Array, sheet: Sheet): Promise<Notes
 
   return {
     list,
-    async spot(p, x, y) { const [W, H] = sheet.sizes[p]; const hit = layoutHit(await sheet.runs(p), x * W, y * H); return { p, r: [[x, y, 0, 0]], label: hit?.text.trim() ? short(hit.text) : `${p + 1}쪽 이 자리`, key: [x, y] }; },
+    async spot(p, x, y) { const [W, H] = sheet.sizes[p]; const hit = layoutHit(await sheet.runs(p), x * W, y * H); return { p, r: [[x, y, 0, 0]], label: hit?.text.trim() ? short(hit.text) : tx(`${p + 1}쪽 이 자리`, `This spot on slide ${p + 1}`), key: [x, y] }; },
     async apply(c: Change) {
-      if (all(await z.xml(main), 'sldSz')[0]?.namespaceURI !== P) throw Error('이 PPT는 드문 꼴이라 메모를 저장할 수 없어요');
+      if (all(await z.xml(main), 'sldSz')[0]?.namespaceURI !== P) throw Error(tx('이 PPT는 드문 꼴이라 메모를 저장할 수 없어요', 'This presentation has an unusual structure, so comments can\'t be saved'));
       if (c.op === 'add') {
         const i = c.spot.p; const [x, y] = c.spot.key as number[]; const [W, H] = sheet.sizes[i]; let l = lists.get(i); const modern = l ? l.modern : !!na && z.has(na.path);
         if (!l) {

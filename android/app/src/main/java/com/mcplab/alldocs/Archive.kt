@@ -13,7 +13,7 @@ import java.util.zip.ZipFile
 /** 압축 묶음(만화책·zip) 하나를 열어 둔 것. zip 은 바로 꺼내고, rar·7z 는 뒤에서 풀면서 필요한 쪽부터 기다렸다 준다. */
 class Archive(private val f: File, private val work: File, val imagesOnly: Boolean, private val pass: String? = null) : AutoCloseable {
     /** 암호를 물어야 한다. again = 넣은 암호가 틀렸다 */
-    class NeedPass(val again: Boolean) : Exception("암호가 걸린 묶음입니다")
+    class NeedPass(val again: Boolean) : Exception(L("암호가 걸린 묶음입니다", "This archive is password-protected"))
     /** 암호 걸린 zip — 자바 부품이 못 열어 rar·7z 와 같은 길로 읽는다 */
     var locked = false; private set
     class Item(val name: String, val size: Long, val key: String)
@@ -23,8 +23,8 @@ class Archive(private val f: File, private val work: File, val imagesOnly: Boole
     private val order = HashMap<String, Int>()                          // rar·7z: 묶음 안 순번 → 화면 순번
 
     companion object {
-        private const val FULL = "묶음이 너무 크거나 저장공간이 모자라 다 풀지 못했습니다"
-        private const val LOCK = "암호가 걸린 7z·rar 묶음은 아직 열 수 없습니다(zip 암호는 됩니다)"
+        private val FULL = L("묶음이 너무 크거나 저장공간이 모자라 다 풀지 못했습니다", "The archive is too big or storage is full")
+        private val LOCK = L("암호가 걸린 7z·rar 묶음은 아직 열 수 없습니다(zip 암호는 됩니다)", "Password-protected 7z and rar files aren't supported yet (zip is)")
         private val IMG = Regex(".*\\.(jpe?g|png|webp|gif|bmp|avif|heic)", RegexOption.IGNORE_CASE)
         fun isImage(n: String) = IMG.matches(n) && !n.contains("__MACOSX") && !n.substringAfterLast('/').substringAfterLast('\\').startsWith(".")
         /** 윈도우에서 묶은 것은 '.\\그림.jpg' 처럼 적혀 있기도 하다 */
@@ -53,18 +53,18 @@ class Archive(private val f: File, private val work: File, val imagesOnly: Boole
         val list = ArrayList<Item>()
         if (head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) {
             zip = try { openZip(f) } catch (e: java.util.zip.ZipException) { locked = e.message?.contains("encrypted") == true; null }   // 같은 이름이 두 번 든 묶음도 자바 부품은 못 여니 다른 길로 읽는다
-            if (locked && imagesOnly && pass == null) throw IllegalStateException("암호가 걸린 만화 묶음은 열 수 없습니다")
+            if (locked && imagesOnly && pass == null) throw IllegalStateException(L("암호가 걸린 만화 묶음은 열 수 없습니다", "Password-protected comics can't be opened"))
             zip?.let { z -> z.entries().asSequence().filter { !it.isDirectory }.forEach { list.add(Item(zipName(it.name), it.size, it.name)) } }
         }
         if (zip == null) try {
             var i = 0
             read { a, e -> if (ArchiveEntry.filetype(e) and 0xF000 != 0x4000) { if (!locked && ArchiveEntry.isEncrypted(e)) throw IllegalStateException(LOCK); list.add(Item(entryName(e), ArchiveEntry.size(e), "$i")) }; i++; a != 0L }
-        } catch (e: me.zhanghai.android.libarchive.ArchiveException) { throw IllegalStateException(if (e.message?.contains("ncrypt") == true) LOCK else "묶음을 읽지 못했습니다 — 파일이 손상됐을 수 있습니다", e) }
+        } catch (e: me.zhanghai.android.libarchive.ArchiveException) { throw IllegalStateException(if (e.message?.contains("ncrypt") == true) LOCK else L("묶음을 읽지 못했습니다 — 파일이 손상됐을 수 있습니다", "Couldn't read the archive. It may be damaged"), e) }
         items = list.filter { if (imagesOnly) isImage(it.name) else !it.name.contains("__MACOSX") }.sortedWith { a, b -> Docs.natural.compare(a.name, b.name) }
         if (zip == null) { items.forEachIndexed { n, it -> order[it.key] = n }; work.mkdirs(); if (File(work, "ok").exists()) done = true else if (imagesOnly) Thread(::unpack, "unpack").start() else done = true }
     }
 
-    private fun entryName(e: Long): String = tidy(ArchiveEntry.pathnameUtf8(e) ?: ArchiveEntry.pathname(e)?.let { name(it) } ?: "이름 없음")
+    private fun entryName(e: Long): String = tidy(ArchiveEntry.pathnameUtf8(e) ?: ArchiveEntry.pathname(e)?.let { name(it) } ?: L("이름 없음", "Untitled"))
 
     private fun read(body: (Long, Long) -> Boolean) {
         val a = La.readNew()
@@ -80,7 +80,7 @@ class Archive(private val f: File, private val work: File, val imagesOnly: Boole
             var i = 0
             read { a, e -> order["$i"]?.let { n -> save(a, e, n) }; i++; true }
             if (!closed) File(work, "ok").createNewFile()
-        } catch (t: Throwable) { failed = if (t.message == FULL) FULL else "묶음을 푸는 중 막혔습니다 — 파일이 손상됐을 수 있습니다" }
+        } catch (t: Throwable) { failed = if (t.message == FULL) FULL else L("묶음을 푸는 중 막혔습니다 — 파일이 손상됐을 수 있습니다", "Extraction stopped. The archive may be damaged") }
         synchronized(lock) { done = true; lock.notifyAll() }
     }
     private fun save(a: Long, e: Long, n: Int) {
@@ -98,13 +98,13 @@ class Archive(private val f: File, private val work: File, val imagesOnly: Boole
         val f = File(work, "$i")
         if (!imagesOnly && !f.exists()) { var k = 0; read { a, e -> if ("$k" == it.key) { save(a, e, i); false } else { k++; true } } }
         synchronized(lock) { while (!f.exists() && !done && !closed) lock.wait(1000) }
-        if (!f.exists()) throw IllegalStateException(failed ?: "이 쪽을 읽지 못했습니다")
+        if (!f.exists()) throw IllegalStateException(failed ?: L("이 쪽을 읽지 못했습니다", "Couldn't read this page"))
         return f.inputStream()
     }
     /** 통째로 풀 때 쓸 폴더 안 자리 — 묶음에 적힌 이름은 믿지 않고 다듬는다(밖으로 나가는 '..'·겹치는 이름). 순서가 같아 언제 불러도 같은 답이다. */
     fun plan(stem: String): List<String> {
         val seen = HashSet<String>()
-        val cut = items.map { it.name.split('/').filter { p -> p.isNotBlank() && p != "." && p != ".." }.map { p -> Docs.fit(p.trimEnd('.', ' ').ifEmpty { "_" }) }.ifEmpty { listOf("이름 없음") } }
+        val cut = items.map { it.name.split('/').filter { p -> p.isNotBlank() && p != "." && p != ".." }.map { p -> Docs.fit(p.trimEnd('.', ' ').ifEmpty { "_" }) }.ifEmpty { listOf(L("이름 없음", "Untitled")) } }
         val same = cut.isNotEmpty() && cut.all { it.size > 1 && it[0] == Docs.fit(stem) }             // 폴더째 묶은 것은 같은 이름 폴더를 두 겹으로 만들지 않는다
         val dirs = HashSet<String>(); cut.forEach { p -> val q = if (same) p.drop(1) else p; for (k in 1 until q.size) dirs.add(q.take(k).joinToString("/").lowercase()) }
         return cut.map { p0 -> val p = if (same) p0.drop(1) else p0; val full = p.joinToString("/"); val dot = full.lastIndexOf('.').takeIf { it > full.lastIndexOf('/') + 1 } ?: full.length
@@ -115,13 +115,13 @@ class Archive(private val f: File, private val work: File, val imagesOnly: Boole
         if (locked && pass == null) throw NeedPass(false)
         val rel = plan(stem); val root = to.canonicalPath + "/"; var n = 0; room = minOf(20_000_000_000L, to.usableSpace - 300_000_000L)
         if (items.sumOf { maxOf(0L, it.size) } > room) throw IllegalStateException(FULL)
-        fun place(i: Int): File { val o = File(to, rel[i]); if (!o.canonicalPath.startsWith(root)) throw IllegalStateException("이름이 이상한 파일이 있어 멈췄습니다"); o.parentFile!!.mkdirs(); return o }
+        fun place(i: Int): File { val o = File(to, rel[i]); if (!o.canonicalPath.startsWith(root)) throw IllegalStateException(L("이름이 이상한 파일이 있어 멈췄습니다", "Stopped: a file inside has an unsafe name")); o.parentFile!!.mkdirs(); return o }
         val z = zip
         if (z != null) { val b = ByteArray(262144); items.forEachIndexed { i, it -> z.getInputStream(z.getEntry(it.key)).use { s -> place(i).outputStream().use { o -> while (true) { val k = s.read(b); if (k < 0) break; room -= k; if (room < 0) throw IllegalStateException(FULL); o.write(b, 0, k) } } }; step(++n) } }
         else { var k = 0; read { a, e -> order["$k"]?.let { i -> room -= maxOf(0L, ArchiveEntry.size(e)); if (room < 0) throw IllegalStateException(FULL)
                 try { ParcelFileDescriptor.open(place(i), ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE).use { La.readDataIntoFd(a, it.fd) } }
-                catch (x: me.zhanghai.android.libarchive.ArchiveException) { throw if (locked) NeedPass(pass != null) else IllegalStateException("묶음을 푸는 중 막혔습니다 — 파일이 손상됐을 수 있습니다", x) }
-                step(++n) }; k++; true }; if (n < items.size) throw IllegalStateException("묶음을 끝까지 풀지 못했습니다 — 파일이 손상됐을 수 있습니다") }
+                catch (x: me.zhanghai.android.libarchive.ArchiveException) { throw if (locked) NeedPass(pass != null) else IllegalStateException(L("묶음을 푸는 중 막혔습니다 — 파일이 손상됐을 수 있습니다", "Extraction stopped. The archive may be damaged"), x) }
+                step(++n) }; k++; true }; if (n < items.size) throw IllegalStateException(L("묶음을 끝까지 풀지 못했습니다 — 파일이 손상됐을 수 있습니다", "Couldn't extract everything. The archive may be damaged")) }
     }
     override fun close() { closed = true; zip?.close() }
 }

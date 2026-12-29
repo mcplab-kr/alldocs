@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import type { DocumentFormat, FormatMetadata } from '../types/document';
 
 export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
@@ -78,7 +79,7 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   docx: {
     format: 'docx',
-    label: 'Word 문서',
+    label: tx('Word 문서', 'Word document'),
     shortLabel: 'DOCX',
     editorKind: 'rich',
     extensions: ['docx'],
@@ -88,7 +89,7 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   hwpx: {
     format: 'hwpx',
-    label: '한글 문서 (HWPX)',
+    label: tx('한글 문서 (HWPX)', 'HWP document (HWPX)'),
     shortLabel: 'HWPX',
     editorKind: 'rich',
     extensions: ['hwpx'],
@@ -98,7 +99,7 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   hwp: {
     format: 'hwp',
-    label: '한글 구형 (HWP)',
+    label: tx('한글 구형 (HWP)', 'HWP document (HWP)'),
     shortLabel: 'HWP',
     editorKind: 'rich',
     extensions: ['hwp'],
@@ -108,7 +109,7 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   xlsx: {
     format: 'xlsx',
-    label: 'Excel 스프레드시트',
+    label: tx('Excel 스프레드시트', 'Excel spreadsheet'),
     shortLabel: 'XLSX',
     editorKind: 'spreadsheet',
     extensions: ['xlsx'],
@@ -118,18 +119,18 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   xls: {
     format: 'xls',
-    label: '레거시 스프레드시트',
+    label: tx('레거시 스프레드시트', 'Older spreadsheet'),
     shortLabel: 'XLS',
     editorKind: 'spreadsheet',
     extensions: ['xls', 'ods'],
     mimeTypes: ['application/vnd.ms-excel', 'application/vnd.oasis.opendocument.spreadsheet'],
     accentHex: '#047857',
     saveExtension: 'xlsx',
-    saveNotice: 'XLS·ODS는 읽기 전용입니다. 편집본은 XLSX 변환 사본으로 내보낼 수 있습니다.',
+    saveNotice: tx('XLS·ODS는 읽기 전용입니다. 편집본은 XLSX 변환 사본으로 내보낼 수 있습니다.', 'XLS and ODS are read-only. Edits can be exported as an XLSX copy.'),
   },
   csv: {
     format: 'csv',
-    label: 'CSV / TSV 표',
+    label: tx('CSV / TSV 표', 'CSV / TSV table'),
     shortLabel: 'CSV',
     editorKind: 'spreadsheet',
     extensions: ['csv', 'tsv'],
@@ -139,7 +140,7 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   pptx: {
     format: 'pptx',
-    label: 'PowerPoint 프레젠테이션',
+    label: tx('PowerPoint 프레젠테이션', 'PowerPoint presentation'),
     shortLabel: 'PPTX',
     editorKind: 'presentation',
     extensions: ['pptx'],
@@ -149,7 +150,7 @@ export const FORMAT_REGISTRY: Record<DocumentFormat, FormatMetadata> = {
   },
   pdf: {
     format: 'pdf',
-    label: 'PDF 문서',
+    label: tx('PDF 문서', 'PDF document'),
     shortLabel: 'PDF',
     editorKind: 'pdf',
     extensions: ['pdf'],

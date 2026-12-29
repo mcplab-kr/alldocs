@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { PdfModel } from '../../types/document';
 import { editPdfOriginal, originalPdfBytes } from '../../formats/pdfOriginal';
@@ -48,10 +49,10 @@ export function PdfOriginalEditor({
         value,
       });
       const preview = await originalPdfBytes(next);
-      if (current.current !== model) throw Error('문서가 바뀌었습니다. 수정할 항목을 다시 확인하세요.');
+      if (current.current !== model) throw Error(tx('문서가 바뀌었습니다. 수정할 항목을 다시 확인하세요.', 'The document changed. Check the item again.'));
       onApply(next, preview);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '원본을 수정할 수 없습니다.');
+      setError(e instanceof Error ? e.message : tx('원본을 수정할 수 없습니다.', 'The original can\'t be edited.'));
     } finally {
       setBusy(false);
     }
@@ -65,14 +66,14 @@ export function PdfOriginalEditor({
       }}
       className="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 text-xs border-b border-[var(--border)] bg-[var(--surface-muted)]"
     >
-      <span>{index + 1}쪽</span>
+      <span>{tx(`${index + 1}쪽`, `Page ${index + 1}`)}</span>
       {src?.restricted ? (
-        <span>서명되거나 암호화된 PDF는 원본을 편집할 수 없습니다.</span>
+        <span>{tx('서명되거나 암호화된 PDF는 원본을 편집할 수 없습니다.', 'Signed or encrypted PDFs can\'t be edited.')}</span>
       ) : item && items ? (
         <>
           <select
             className={css + ' max-w-full flex-1 sm:max-w-72'}
-            aria-label="PDF 원본 항목"
+            aria-label={tx('PDF 원본 항목', 'PDF items')}
             disabled={busy}
             value={item.target}
             onChange={(e) => setSelected(e.target.value)}
@@ -91,14 +92,13 @@ export function PdfOriginalEditor({
                 disabled={busy}
                 onChange={(e) => setDraft(String(e.target.checked))}
               />
-              선택
-            </label>
+              {tx('선택', 'Select')}</label>
           ) : (
             <input
               className={css + (item.kind === 'fill' ? ' w-16' : ' w-28 sm:w-56')}
               disabled={busy}
               type={item.kind === 'fill' ? 'color' : 'text'}
-              aria-label="PDF 원본 값"
+              aria-label={tx('PDF 원본 값', 'PDF value')}
               value={value}
               onChange={(e) => setDraft(e.target.value)}
             />
@@ -108,11 +108,11 @@ export function PdfOriginalEditor({
             disabled={busy || value === previous}
             className="toolbar-btn disabled:opacity-50"
           >
-            {busy ? '확인 중…' : '적용'}
+            {busy ? tx('확인 중…', 'Checking…') : tx('적용', 'Apply')}
           </button>
         </>
       ) : (
-        <span>이 쪽에는 직접 수정할 수 있는 글자, 단색 도형 또는 입력란이 없습니다.</span>
+        <span>{tx('이 쪽에는 직접 수정할 수 있는 글자, 단색 도형 또는 입력란이 없습니다.', 'This page has no text, solid shapes or form fields that can be edited directly.')}</span>
       )}
       {error && (
         <span role="alert" className="text-rose-600">

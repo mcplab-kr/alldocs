@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFString, type PDFPage } from 'pdf-lib';
 import { clean } from './pkg';
 import { type Change, type Memo, type Notes } from './types';
@@ -15,8 +16,8 @@ function back(f: Frame, a: number, b: number): [number, number] { const [u, v] =
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 export async function pdfNotes(bytes: Uint8Array): Promise<Notes> {
-  if (bytes.length > LIMIT) throw Error('60MB가 넘는 PDF는 메모를 달 수 없어요');
-  let doc: PDFDocument; try { doc = await PDFDocument.load(bytes, { updateMetadata: false }); } catch (e) { throw Error(/encrypt/i.test(String(e)) ? '암호나 잠금이 걸린 PDF에는 메모를 달 수 없어요' : '이 PDF는 속이 깨져 있어 메모를 달 수 없어요'); }
+  if (bytes.length > LIMIT) throw Error(tx('60MB가 넘는 PDF는 메모를 달 수 없어요', 'You can\'t comment on PDFs over 60 MB'));
+  let doc: PDFDocument; try { doc = await PDFDocument.load(bytes, { updateMetadata: false }); } catch (e) { throw Error(/encrypt/i.test(String(e)) ? tx('암호나 잠금이 걸린 PDF에는 메모를 달 수 없어요', 'You can\'t comment on locked or password-protected PDFs') : tx('이 PDF는 속이 깨져 있어 메모를 달 수 없어요', 'This PDF is damaged, so comments can\'t be added')); }
   const pages = doc.getPages(); const list: Memo[] = []; const at = new Map<string, { page: PDFPage; dict: PDFDict; ref: PDFRef }>(); const links: [string, string][] = [];
   const annots = (p: PDFPage) => { const a = p.node.lookup(N('Annots')); return a instanceof PDFArray ? a : undefined; };
   const kind = (d: PDFDict) => { const s = d.lookup(N('Subtype')); return s instanceof PDFName ? s.decodeText() : ''; };
@@ -25,7 +26,7 @@ export async function pdfNotes(bytes: Uint8Array): Promise<Notes> {
     for (let i = 0; i < a.size(); i++) {
       const ref = a.get(i); const d = a.lookup(i); if (!(ref instanceof PDFRef) || !(d instanceof PDFDict)) continue; const k = kind(d); const text = str(d, 'Contents').replace(/\r\n?/g, '\n').trim(); if (!KINDS.includes(k) || (!text && k !== 'Text')) continue;
       const rc = d.lookup(N('Rect')); const v = rc instanceof PDFArray ? Array.from({ length: 4 }, (_, n) => { const q = rc.lookup(n); return q instanceof PDFNumber ? q.asNumber() : 0; }) : [0, 0, 0, 0]; const [x1, y1] = seen(f, v[0], v[1]); const [x2, y2] = seen(f, v[2], v[3]); const x = clamp(Math.min(x1, x2)); const y = clamp(Math.min(y1, y2)); const id = `${ref.objectNumber}`; const irt = d.get(N('IRT')); if (irt instanceof PDFRef) links.push([id, `${irt.objectNumber}`]);
-      at.set(id, { page, dict: d, ref }); list.push({ id, who: str(d, 'T') || '이름 없음', at: when(str(d, 'M') || str(d, 'CreationDate')), text, on: '', p, r: [k === 'Text' ? [x, y, 0, 0] : [x, y, Math.abs(x2 - x1), Math.abs(y2 - y1)]] });
+      at.set(id, { page, dict: d, ref }); list.push({ id, who: str(d, 'T') || tx('이름 없음', 'No name'), at: when(str(d, 'M') || str(d, 'CreationDate')), text, on: '', p, r: [k === 'Text' ? [x, y, 0, 0] : [x, y, Math.abs(x2 - x1), Math.abs(y2 - y1)]] });
     }
   });
   for (const [id, up] of links) { let top = up; for (let i = 0; i < 50; i++) { const n = links.find((l) => l[0] === top); if (!n || n[1] === id) break; top = n[1]; } const m = list.find((k) => k.id === id); if (m && at.has(top) && top !== id) m.parent = top; }
@@ -39,9 +40,9 @@ export async function pdfNotes(bytes: Uint8Array): Promise<Notes> {
   }
   return {
     list,
-    spot: async (p, x, y) => ({ p, r: [[x, y, 0, 0]], label: `${p + 1}쪽 이 자리`, key: [x, y] }),
+    spot: async (p, x, y) => ({ p, r: [[x, y, 0, 0]], label: tx(`${p + 1}쪽 이 자리`, `This spot on page ${p + 1}`), key: [x, y] }),
     async apply(c: Change) {
-      if (signed()) throw Error('전자서명된 PDF라 메모를 달면 서명이 깨져요. 그래서 막아 두었어요');
+      if (signed()) throw Error(tx('전자서명된 PDF라 메모를 달면 서명이 깨져요. 그래서 막아 두었어요', 'This PDF is digitally signed. A comment would break the signature, so it\'s blocked'));
       if (c.op === 'add') { const page = pages[c.spot.p]; const f = frame(page); const [x, y] = c.spot.key as number[]; const [X, Y] = back(f, x, y); note(page, Math.max(f.x, Math.min(X, f.x + f.w - 20)), Math.min(f.y + f.h, Math.max(Y, f.y + 20)), c.who, c.text); }
       else {
         const t = at.get(c.id)!;

@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { parsePackageXml, serializeXmlDoc, writePackagePart } from './packageXml';
 import { patchZipPartsNative, type NativeZipPartUpdate } from '../platform/nativeZip';
 import JSZip from 'jszip';
@@ -140,7 +141,7 @@ function hangulStyle(run: Element, style: RunStyle, header: Document, cache: Map
 function isolate(t: Element, start: number, end: number) {
   const run = t.parentElement!;
   const value = t.textContent ?? '';
-  if (t.childElementCount) throw Error('제어 문자가 있는 글자 구간입니다.');
+  if (t.childElementCount) throw Error(tx('제어 문자가 있는 글자 구간입니다.', 'This text contains control characters.'));
   const props = child(run, 'rPr');
   const clone = () => {
     const copy = run.cloneNode(false) as Element;
@@ -206,7 +207,7 @@ function splitBody(p: Element, offset: number, format: 'docx' | 'hwpx', nextId: 
       if (props) run.append(props.cloneNode(true));
       run.append(create(donor, 't'));
       next.append(run);
-    } else if (!setSingleParagraphText(next, '', format)) throw Error('빈 문단을 만들 수 없습니다.');
+    } else if (!setSingleParagraphText(next, '', format)) throw Error(tx('빈 문단을 만들 수 없습니다.', 'Can\'t create an empty paragraph.'));
   }
   p.after(next);
   return next;
@@ -354,7 +355,7 @@ export async function serializeNative(
         .map((t) => t.textContent ?? '')
         .join('') !== p.text
     ) {
-      throw Error('저장 직전 문단 내용 검증에 실패했습니다.');
+      throw Error(tx('저장 직전 문단 내용 검증에 실패했습니다.', 'Not saved: the final check of the text failed.'));
     }
   }
   for (const k of hf) {

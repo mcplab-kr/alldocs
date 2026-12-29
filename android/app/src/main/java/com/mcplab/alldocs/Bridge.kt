@@ -25,11 +25,11 @@ class Bridge(private val a: MainActivity, private val docs: Docs) {
     } catch (t: Throwable) { android.util.Log.w("alldocs", name, t); JSONObject().put("err", say(t)).toString() }
 
     private fun say(t: Throwable): String = when (t) {
-        is Extract.Unsupported, is IllegalStateException -> t.message ?: "처리하지 못했습니다"
-        is OutOfMemoryError -> "문서가 너무 커서 열지 못했습니다"
-        is java.io.FileNotFoundException -> "파일을 찾을 수 없습니다. 옮겼거나 지웠을 수 있습니다"
-        is java.util.zip.ZipException -> "파일이 손상됐거나 형식이 다릅니다"
-        else -> "처리하지 못했습니다"
+        is Extract.Unsupported, is IllegalStateException -> t.message ?: L("처리하지 못했습니다", "Couldn't do that")
+        is OutOfMemoryError -> L("문서가 너무 커서 열지 못했습니다", "This document is too big to open")
+        is java.io.FileNotFoundException -> L("파일을 찾을 수 없습니다. 옮겼거나 지웠을 수 있습니다", "File not found. It may have been moved or deleted")
+        is java.util.zip.ZipException -> L("파일이 손상됐거나 형식이 다릅니다", "The file is damaged or in a different format")
+        else -> L("처리하지 못했습니다", "Couldn't do that")
     }
     private fun bg(ev: String, o: JSONObject, work: () -> Any?) { val tok = o.opt("tok"); io.execute {
         val r = JSONObject().put("tok", tok); try { r.put("ok", work() ?: JSONObject.NULL) } catch (t: Throwable) { android.util.Log.w("alldocs", ev, t); r.put("err", say(t)) }; a.emit(ev, r) } }
@@ -55,8 +55,8 @@ class Bridge(private val a: MainActivity, private val docs: Docs) {
             // 저장
             "writeBegin" -> { val k = "w${System.nanoTime()}"; val f = File(a.cacheDir, k); f.createNewFile(); writes[k] = f; return k }
             "writeChunk" -> writes[o.getString("k")]!!.let { f -> java.io.FileOutputStream(f, true).use { it.write(Base64.decode(o.getString("b"), Base64.NO_WRAP)) } }
-            "writeCommit" -> { val f = writes.remove(o.getString("k")) ?: throw IllegalStateException("저장이 끊겼습니다. 다시 눌러 주세요")
-                if (f.length() != o.getLong("size")) { f.delete(); throw IllegalStateException("저장이 끊겼습니다. 다시 눌러 주세요") }
+            "writeCommit" -> { val f = writes.remove(o.getString("k")) ?: throw IllegalStateException(L("저장이 끊겼습니다. 다시 눌러 주세요", "Saving was interrupted. Please try again"))
+                if (f.length() != o.getLong("size")) { f.delete(); throw IllegalStateException(L("저장이 끊겼습니다. 다시 눌러 주세요", "Saving was interrupted. Please try again")) }
                 val d = try { if (id > 0) docs.over(id, f, was = o.optLong("mtime")) else docs.create(o.getString("name"), f) } finally { f.delete() }; index(); return d.json() }
             "backups" -> return docs.backups(id)
             "restore" -> return docs.restore(id, o.getLong("at")).json()
@@ -80,15 +80,15 @@ class Bridge(private val a: MainActivity, private val docs: Docs) {
             "share" -> a.share(docs.need(id))
             "other" -> a.other(docs.need(id))
             "print" -> a.printPdf(docs.need(id).name, docs.need(id).file)
-            "printData" -> a.printPdf(o.optString("name", "문서"), writes.remove(o.getString("k")) ?: throw IllegalStateException("인쇄 준비가 끊겼습니다"))
-            "printHtml" -> a.printHtml(o.optString("name", "문서"), writes.remove(o.getString("k")) ?: throw IllegalStateException("인쇄 준비가 끊겼습니다"))
+            "printData" -> a.printPdf(o.optString("name", L("문서", "Document")), writes.remove(o.getString("k")) ?: throw IllegalStateException(L("인쇄 준비가 끊겼습니다", "Print preparation was interrupted")))
+            "printHtml" -> a.printHtml(o.optString("name", L("문서", "Document")), writes.remove(o.getString("k")) ?: throw IllegalStateException(L("인쇄 준비가 끊겼습니다", "Print preparation was interrupted")))
             "link" -> a.link(o.getString("url"))
             "mail" -> a.mail(o.getString("to"), o.getString("title"), o.getString("text"))
             "view" -> a.view(o)
             "speak" -> a.speak(o)
             "quiet" -> a.quiet()
             "home" -> a.runOnUiThread { a.moveTaskToBack(true) }
-            else -> throw IllegalStateException("모르는 부탁입니다")
+            else -> throw IllegalStateException(L("모르는 부탁입니다", "Unknown request"))
         }
         return null
     }
@@ -109,7 +109,7 @@ class Bridge(private val a: MainActivity, private val docs: Docs) {
     fun thumb(id: Long, i: Int, w: Int): ByteArray {
         val ar = archiveOf(id, true); val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         ar.open(i).buffered(65536).use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
-        val b = ar.open(i).use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(1, o.outWidth / w)); inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }) } ?: throw IllegalStateException("이 쪽은 읽지 못했습니다")
+        val b = ar.open(i).use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(1, o.outWidth / w)); inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }) } ?: throw IllegalStateException(L("이 쪽은 읽지 못했습니다", "Couldn't read this page"))
         return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it); b.recycle() }.toByteArray()
     }
     @Synchronized fun pdfOf(id: Long): Pdf {

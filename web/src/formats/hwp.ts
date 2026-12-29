@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import CFB from 'cfb';
 import pako from 'pako';
 import type { RichDocumentModel } from '../types/document';
@@ -204,22 +205,22 @@ function renderSectionRecordsToHtml(records: HwpRecord[]): string[] {
  */
 export function parseLegacyHwp(bytes: Uint8Array): RichDocumentModel {
   const warnings: string[] = [
-    'HWP 원본에서 편집 위치를 확인할 수 없어 읽기 전용으로 열었습니다.',
+    tx('HWP 원본에서 편집 위치를 확인할 수 없어 읽기 전용으로 열었습니다.', 'Couldn\'t map this HWP file for editing, so it is open as read-only.'),
   ];
 
   const cfb = CFB.read(bytes, { type: 'array' });
   const headerEntry = CFB.find(cfb, '/FileHeader');
   if (!headerEntry || !headerEntry.content) {
-    throw new Error('유효한 HWP 5.x 바이너리 파일이 아닙니다 (FileHeader 없음).');
+    throw new Error(tx('유효한 HWP 5.x 바이너리 파일이 아닙니다 (FileHeader 없음).', 'This isn\'t a valid HWP 5.x file.'));
   }
 
   const headerBytes = new Uint8Array(headerEntry.content as Uint8Array);
   const sig = new TextDecoder('ascii').decode(headerBytes.subarray(0, 17));
   if (!sig.startsWith('HWP Document File')) {
-    throw new Error('지원하지 않는 HWP 파일 헤더입니다.');
+    throw new Error(tx('지원하지 않는 HWP 파일 헤더입니다.', 'This kind of HWP file isn\'t supported.'));
   }
 
-  if (headerBytes.length < 40) throw Error('HWP 파일 머리 정보가 잘렸습니다.');
+  if (headerBytes.length < 40) throw Error(tx('HWP 파일 머리 정보가 잘렸습니다.', 'This HWP file is cut off.'));
   const headerView = new DataView(
     headerBytes.buffer,
     headerBytes.byteOffset,
@@ -231,10 +232,10 @@ export function parseLegacyHwp(bytes: Uint8Array): RichDocumentModel {
   const isDistribution = Boolean(flags & 0x04);
 
   if (isEncrypted) {
-    throw new Error('암호로 보호된 HWP 파일은 복호화할 수 없습니다.');
+    throw new Error(tx('암호로 보호된 HWP 파일은 복호화할 수 없습니다.', 'Password-protected HWP files can\'t be opened.'));
   }
   if (isDistribution) {
-    warnings.push('배포용 문서 플래그가 감지되어 일부 텍스트 추출이 제한될 수 있습니다.');
+    warnings.push(tx('배포용 문서 플래그가 감지되어 일부 텍스트 추출이 제한될 수 있습니다.', 'This is a distribution-only document, so some text may be missing.'));
   }
 
   const sectionEntries = cfb.FullPaths.map((fullPath, idx) => ({
@@ -252,7 +253,7 @@ export function parseLegacyHwp(bytes: Uint8Array): RichDocumentModel {
 
   if (!sectionEntries.length || sectionEntries.some(({ fullPath, entry }, i) =>
     !fullPath.toLowerCase().endsWith('/section' + i) || !entry.content?.length))
-    throw Error('HWP 본문 구역을 읽을 수 없습니다. 원본 앱에서 HWPX로 다시 저장해 주세요.');
+    throw Error(tx('HWP 본문 구역을 읽을 수 없습니다. 원본 앱에서 HWPX로 다시 저장해 주세요.', 'Couldn\'t read this HWP file\'s body. Save it again as HWPX in its original app.'));
   for (const { entry } of sectionEntries) {
     const raw = new Uint8Array(entry.content as Uint8Array);
     let streamBytes = raw;

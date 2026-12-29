@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import JSZip from 'jszip';
 import { parsePackageXml, serializeXmlDoc, writePackagePart } from '../../formats/packageXml';
 
@@ -10,11 +11,11 @@ export class Pkg {
   private constructor(readonly zip: JSZip) {}
   static async open(bytes: Uint8Array) { return new Pkg(await JSZip.loadAsync(bytes)); }
   has(path: string) { return !!this.zip.file(path); }
-  text(path: string) { const f = this.zip.file(path); if (!f) throw Error(`없는 부분: ${path}`); return f.async('string'); }
+  text(path: string) { const f = this.zip.file(path); if (!f) throw Error(`${tx('없는 부분: ', 'Missing part: ')}${path}`); return f.async('string'); }
   async xml(path: string): Promise<Document> {
     const old = this.docs.get(path); if (old) return old;
-    const s = await this.text(path); if (s.includes('<!DOCTYPE')) throw Error('열 수 없는 꼴의 문서예요');
-    const d = parsePackageXml(s); if (d.getElementsByTagName('parsererror').length) throw Error('문서 속이 깨져 있어요'); this.docs.set(path, d); return d;
+    const s = await this.text(path); if (s.includes('<!DOCTYPE')) throw Error(tx('열 수 없는 꼴의 문서예요', 'This document can\'t be opened'));
+    const d = parsePackageXml(s); if (d.getElementsByTagName('parsererror').length) throw Error(tx('문서 속이 깨져 있어요', 'This document is damaged')); this.docs.set(path, d); return d;
   }
   /** 이 경로를 고쳤다 */
   touch(path: string) { this.dirty.add(path); }
@@ -46,7 +47,7 @@ export class Pkg {
   /** 아직 없는 파일 이름 */
   free(make: (n: number) => string) { let n = 1; while (this.has(make(n)) || this.docs.has(make(n))) n++; return make(n); }
   async bytes(): Promise<Uint8Array> {
-    if (Object.keys(this.zip.files).some((n) => /(^|\/)_xmlsignatures\/|^META-INF\/[^/]*signature/i.test(n))) throw Error('전자서명된 문서라 메모를 달면 서명이 깨져요. 그래서 막아 두었어요');
+    if (Object.keys(this.zip.files).some((n) => /(^|\/)_xmlsignatures\/|^META-INF\/[^/]*signature/i.test(n))) throw Error(tx('전자서명된 문서라 메모를 달면 서명이 깨져요. 그래서 막아 두었어요', 'This document is digitally signed. A comment would break the signature, so it\'s blocked'));
     const kind = this.zip.file('mimetype'); if (kind) this.zip.file('mimetype', await kind.async('uint8array'), { compression: 'STORE' }); // 한글 문서는 이 이름표를 누르지 않은 채 맨 앞에 둔다
     for (const p of this.dirty) writePackagePart(this.zip, p, serializeXmlDoc(this.docs.get(p)!)); this.dirty.clear(); return this.zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }); }
 }

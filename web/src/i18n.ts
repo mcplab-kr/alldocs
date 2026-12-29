@@ -5,6 +5,7 @@ const key = 'opendocs.locale';
 const listeners = new Set<() => void>();
 
 function initialLocale(): Locale {
+  if ((globalThis as { ADNative?: unknown }).ADNative) return 'system'; // 앱은 폰 언어를 따른다(한국어가 아니면 영어)
   try {
     const saved = globalThis.localStorage?.getItem(key);
     if (saved === 'ko' || saved === 'en' || saved === 'system') return saved;
@@ -22,7 +23,7 @@ export function getLocale(): Locale {
 }
 
 export function isEnglish(): boolean {
-  return locale === 'system' ? /^en(?:-|$)/i.test(globalThis.navigator?.language ?? '') : locale === 'en';
+  return locale === 'system' ? !/^ko(?:-|$)/i.test(globalThis.navigator?.language ?? 'ko') : locale === 'en';
 }
 
 export function t(ko: string, en: string): string {

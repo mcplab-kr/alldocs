@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { serializeNative } from './nativeXml';
 import { importProjection } from './nativeProjection';
 import {fitCandidates,fitSegments} from './fitRich';
@@ -521,7 +522,7 @@ async function prepareOriginalImpl(model: RichDocumentModel, baseline = model.or
   }
   const {native}=model;
   if (locked && native?.commands.some(c=>c.op==='split_paragraph'||c.op==='join_paragraph')) {
-    throw Error('원본 고정 중에는 문단 수를 바꿀 수 없습니다.');
+    throw Error(tx('원본 고정 중에는 문단 수를 바꿀 수 없습니다.', 'Paragraphs can\'t be added or removed while the original layout is locked.'));
   }
   const serialize = async (input:RichDocumentModel) => {
     if (format==='hwp') {

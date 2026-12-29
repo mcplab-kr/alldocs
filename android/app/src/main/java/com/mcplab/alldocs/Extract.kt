@@ -46,7 +46,7 @@ object Extract {
             "ppt" -> ppt(f, sb)
             "rtf" -> f.inputStream().use { sb.append(rtf(it.readLimited(8_000_000))) }
             "pdf" -> pdf(f, sb, max)
-            else -> throw Unsupported("이 형식은 글자를 뽑을 수 없습니다")
+            else -> throw Unsupported(L("이 형식은 글자를 뽑을 수 없습니다", "Text can't be extracted from this format"))
         }
         if (sb.length > max) sb.setLength(max)
         return sb.toString().replace("\u0000", "").replace(Regex("[ \\t]+\\n"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
@@ -151,7 +151,7 @@ object Extract {
         val streams = LinkedHashMap<String, Ent>()
 
         init {
-            if (d.size < 1536 || b.getLong(0) != -0x1ee54e5e1fee3030L) throw Unsupported("문서 파일이 아니거나 손상됐습니다")
+            if (d.size < 1536 || b.getLong(0) != -0x1ee54e5e1fee3030L) throw Unsupported(L("문서 파일이 아니거나 손상됐습니다", "This isn't a document, or it's damaged"))
             sec = 1 shl b.getShort(30).toInt()
             val difat = ArrayList<Int>()
             for (i in 0 until 109) difat.add(b.getInt(76 + i * 4))
@@ -196,7 +196,7 @@ object Extract {
         }
     }
 
-    private fun cfb(f: File): Cfb { if (f.length() > 80_000_000) throw Unsupported("파일이 너무 큽니다"); return Cfb(f.readBytes()) }
+    private fun cfb(f: File): Cfb { if (f.length() > 80_000_000) throw Unsupported(L("파일이 너무 큽니다", "The file is too big")); return Cfb(f.readBytes()) }
     private fun le(b: ByteArray) = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
 
     private fun inflateRaw(b: ByteArray, max: Int): ByteArray {
@@ -208,9 +208,9 @@ object Extract {
     private fun hwp(f: File, sb: StringBuilder, max: Int) {
         // 확장자만 hwp 이고 속은 새 형식(HWPX)인 파일도 있다
         f.inputStream().use { if (it.read() == 'P'.code && it.read() == 'K'.code) { sb.append(text(f, "hwpx", max)); return } }
-        val c = cfb(f); val head = c.read("FileHeader") ?: throw Unsupported("한글 문서가 아닙니다")
+        val c = cfb(f); val head = c.read("FileHeader") ?: throw Unsupported(L("한글 문서가 아닙니다", "This isn't an HWP document"))
         val flags = le(head).getInt(36)
-        if (flags and 2 != 0) throw Unsupported("암호가 걸린 한글 문서입니다")
+        if (flags and 2 != 0) throw Unsupported(L("암호가 걸린 한글 문서입니다", "This HWP document is password-protected"))
         val body = c.streams.keys.filter { it.startsWith("BodyText/Section") }.sortedBy { it.removePrefix("BodyText/Section").toIntOrNull() ?: 0 }
         if (flags and 4 == 0) for (n in body) {
             if (sb.length >= max) break
@@ -245,10 +245,10 @@ object Extract {
         f.inputStream().use { s -> val h = s.readLimited(8); if (!(h.size == 8 && h[0] == 0xD0.toByte())) {
             val t = f.inputStream().use { decode(it.readLimited(8_000_000)) }            // 이름만 doc 인 웹·RTF 파일
             sb.append(if (t.startsWith("{\\rtf")) rtf(f.readBytes()) else stripHtml(t)); return } }
-        val c = cfb(f); val w = c.read("WordDocument") ?: throw Unsupported("워드 문서가 아닙니다"); val b = le(w)
+        val c = cfb(f); val w = c.read("WordDocument") ?: throw Unsupported(L("워드 문서가 아닙니다", "This isn't a Word document")); val b = le(w)
         val fl = b.getShort(10).toInt()
-        if (fl and 0x100 != 0) throw Unsupported("암호가 걸린 워드 문서입니다")
-        val t = c.read(if (fl and 0x200 != 0) "1Table" else "0Table") ?: throw Unsupported("너무 옛 워드 문서입니다"); val tb = le(t)
+        if (fl and 0x100 != 0) throw Unsupported(L("암호가 걸린 워드 문서입니다", "This Word document is password-protected"))
+        val t = c.read(if (fl and 0x200 != 0) "1Table" else "0Table") ?: throw Unsupported(L("너무 옛 워드 문서입니다", "This Word document is too old")); val tb = le(t)
         var p = b.getInt(0x1A2); val end = p + b.getInt(0x1A6)
         while (p in 0 until minOf(end, t.size - 5)) {
             if (t[p].toInt() == 1) { p += 3 + (tb.getShort(p + 1).toInt() and 0xFFFF); continue }
@@ -268,7 +268,7 @@ object Extract {
     }
 
     private fun ppt(f: File, sb: StringBuilder) {
-        val d = cfb(f).read("PowerPoint Document") ?: throw Unsupported("파워포인트 문서가 아닙니다"); val b = le(d); var p = 0
+        val d = cfb(f).read("PowerPoint Document") ?: throw Unsupported(L("파워포인트 문서가 아닙니다", "This isn't a PowerPoint document")); val b = le(d); var p = 0
         while (p + 8 <= d.size) {
             val v = b.getShort(p).toInt() and 0xFFFF; val type = b.getShort(p + 2).toInt() and 0xFFFF; val len = b.getInt(p + 4); p += 8
             if (v and 0xF == 0xF) continue
@@ -283,12 +283,12 @@ object Extract {
         f.inputStream().use { s -> val h = s.readLimited(8); if (!(h.size == 8 && h[0] == 0xD0.toByte())) {
             if (h.size > 1 && h[0] == 'P'.code.toByte() && h[1] == 'K'.code.toByte()) sb.append(text(f, "xlsx", max))
             else sb.append(stripHtml(f.inputStream().use { decode(it.readLimited(8_000_000)) })); return } }   // 은행 사이트가 주는 '이름만 xls' 웹 표
-        val c = cfb(f); val d = c.read("Workbook") ?: c.read("Book") ?: throw Unsupported("엑셀 문서가 아닙니다"); val b = le(d)
+        val c = cfb(f); val d = c.read("Workbook") ?: c.read("Book") ?: throw Unsupported(L("엑셀 문서가 아닙니다", "This isn't an Excel document")); val b = le(d)
         val parts = ArrayList<IntArray>(); var p = 0; var inSst = false
         while (p + 4 <= d.size) {
             val t = b.getShort(p).toInt() and 0xFFFF; val n = b.getShort(p + 2).toInt() and 0xFFFF; p += 4
             if (p + n > d.size) break
-            if (t == 0x2F) throw Unsupported("암호가 걸린 엑셀 문서입니다")
+            if (t == 0x2F) throw Unsupported(L("암호가 걸린 엑셀 문서입니다", "This Excel document is password-protected"))
             if (t == 0xFC) { parts.add(intArrayOf(p, p + n)); inSst = true } else if (t == 0x3C && inSst) parts.add(intArrayOf(p, p + n)) else inSst = false
             p += n
         }
@@ -345,7 +345,7 @@ object Extract {
     }
 
     private fun pdf(f: File, sb: StringBuilder, max: Int) {
-        if (Build.VERSION.SDK_INT < 35) throw Unsupported("이 폰의 안드로이드 판에서는 PDF 글자를 뽑을 수 없습니다")
+        if (Build.VERSION.SDK_INT < 35) throw Unsupported(L("이 폰의 안드로이드 판에서는 PDF 글자를 뽑을 수 없습니다", "Extracting PDF text needs a newer Android version"))
         ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             PdfRenderer(fd).use { r ->
                 for (i in 0 until r.pageCount) {

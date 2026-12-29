@@ -1,3 +1,4 @@
+import { isEnglish, t as tx } from '../i18n';
 import { call, go, on, type Doc, type Info, type Kind } from './native';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -37,10 +38,10 @@ const P: Record<string, string> = {
 export const icon = (n: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 const KIND: Record<Kind, [string, string]> = {
-  hwp: ['한글', '#1C7ED6'], word: ['워드', '#3B5BDB'], sheet: ['엑셀', '#2B8A3E'], slide: ['PPT', '#D9480F'], pdf: ['PDF', '#C92A2A'], text: ['글', '#5C6670'],
-  code: ['글', '#5C6670'], book: ['책', '#87581C'], comic: ['만화', '#9C36B5'], cad: ['도면', '#0B7285'], zip: ['묶음', '#746215'], etc: ['파일', '#5C6670'],
+  hwp: [tx('한글', 'HWP'), '#1C7ED6'], word: [tx('워드', 'Word'), '#3B5BDB'], sheet: [tx('엑셀', 'Excel'), '#2B8A3E'], slide: ['PPT', '#D9480F'], pdf: ['PDF', '#C92A2A'], text: [tx('글', 'TXT'), '#5C6670'],
+  code: [tx('글', 'TXT'), '#5C6670'], book: [tx('책', 'Book'), '#87581C'], comic: [tx('만화', 'Comic'), '#9C36B5'], cad: [tx('도면', 'CAD'), '#0B7285'], zip: [tx('묶음', 'ZIP'), '#746215'], etc: [tx('파일', 'Files'), '#5C6670'],
 };
-export const badge = (d: { kind: Kind }) => `<span class="badge" style="--c:${KIND[d.kind]?.[1] ?? '#5C6670'}" aria-hidden="true">${KIND[d.kind]?.[0] ?? '파일'}</span>`;
+export const badge = (d: { kind: Kind }) => `<span class="badge" style="--c:${KIND[d.kind]?.[1] ?? '#5C6670'}" aria-hidden="true">${KIND[d.kind]?.[0] ?? tx('파일', 'Files')}</span>`;
 /** 표지 그림. 그림이 없는 문서는 종류 표시가 대신 남는다. */
 export const cover = (d: Doc) => `<span class="cover">${badge(d)}<img loading="lazy" decoding="async" alt="" src="/c/${d.id}?${d.mtime}"></span>`;
 document.addEventListener('error', (e) => { const t = e.target as HTMLElement; if (t instanceof HTMLImageElement && t.parentElement?.className === 'cover') t.remove(); }, true);
@@ -49,7 +50,8 @@ export const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(
 export function when(t: number): string {
   const d = new Date(t); const n = new Date(); const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const gap = Math.round((day(n) - day(d)) / 86400000);
-  if (gap === 0) return '오늘'; if (gap === 1) return '어제';
+  if (gap === 0) return tx('오늘', 'Today'); if (gap === 1) return tx('어제', 'Yesterday');
+  if (isEnglish()) return d.toLocaleDateString('en-US', d.getFullYear() === n.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' });
   return d.getFullYear() === n.getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
 }
 
@@ -76,7 +78,7 @@ export const closeSheet = () => { if (shut) { shut(); return true; } if (documen
 /** 메뉴 접기 — 문서만 남긴다. 옅은 단추나 뒤로 단추로 다시 편다 */
 export function fold(on: boolean) {
   document.body.classList.toggle('folded', on); document.querySelector('.unfold')?.remove(); try { call('view', { bars: !on }); } catch { /* 앱 밖 미리보기 */ }
-  if (on) { const b = el(`<button class="unfold" aria-label="메뉴 펴기">${icon('up')}</button>`); b.addEventListener('click', () => fold(false)); document.body.append(b); }
+  if (on) { const b = el(`<button class="unfold" aria-label="${tx('메뉴 펴기', 'Show menu')}">${icon('up')}</button>`); b.addEventListener('click', () => fold(false)); document.body.append(b); }
   dispatchEvent(new Event('resize'));
 }
 export const item = (act: string, ic: string, name: string, sub = '') => `<button class="row" data-act="${act}"><span class="ric">${icon(ic)}</span><span class="rt"><b>${esc(name)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</span></button>`;
@@ -96,6 +98,7 @@ export const actions = (d: Doc) => ({
 });
 
 export function start(): Info {
+  document.documentElement.lang = tx('ko', 'en');
   const paint = (i: Info) => { document.documentElement.dataset.dark = i.dark ? '1' : ''; document.documentElement.style.setProperty('--fs', String(Math.min(i.font || 1, 1.6))); };
   let info: Info = { version: '', all: false, dark: false, font: 1 };
   try { info = call<Info>('info'); call('view', { full: false, bars: true, awake: false, bright: -1, keys: false, rotate: '', darkbg: false }); } catch { /* 앱 밖 미리보기 */ }

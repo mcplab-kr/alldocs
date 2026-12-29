@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { requiredXml } from './zipEntry';
 import JSZip from 'jszip';
 import { anchorParagraph, nativeDocument, type ParagraphAnchor } from './nativeRich';
@@ -193,7 +194,7 @@ export async function parseDocx(bytes: Uint8Array): Promise<RichDocumentModel> {
 
   const xmlDoc = await requiredXml(zip, 'word/document.xml', 'document');
   const body = getFirstDirectChild(xmlDoc.documentElement, 'body');
-  if (!body) throw Error('DOCX 본문(w:body)이 없습니다. 원본 앱에서 문서를 다시 저장해 주세요.');
+  if (!body) throw Error(tx('DOCX 본문(w:body)이 없습니다. 원본 앱에서 문서를 다시 저장해 주세요.', 'This DOCX file has no body. Save it again in its original app.'));
 
   const renderRun = (run: Element): string => {
     const rPr = getFirstDirectChild(run, 'rPr');

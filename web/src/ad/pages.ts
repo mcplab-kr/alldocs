@@ -1,4 +1,5 @@
 /** 만화책·PDF·한글·워드·PPT 보기. 한쪽/두쪽은 밀어 넘기고, 이어 보기는 폰 스크롤을 그대로 쓴다. */
+import { t as tx } from '../i18n';
 import './pages.css';
 import type { Engine, Hit } from './engine';
 import { canMemo, light as small, memoDesk, saidCopy } from './memo/desk';
@@ -26,11 +27,11 @@ const all = pref('view', { anim: true, keys: true, bright: -1, hinted: false, me
 const saveCv = () => setPref(setKey, cv); const saveAll = () => setPref('view', all);
 
 const app = $('#app');
-app.innerHTML = `<div id="stage"></div><div id="long" hidden><div id="col"></div></div><div class="wait" id="wait">여는 중</div>
-<div class="hud" id="top"><div class="bar" id="titlebar"><button class="ib" data-act="home" aria-label="목록으로">${icon('back')}</button><h1>${esc(doc?.name.replace(/\.[^.]+$/, '') ?? '')}</h1>${comic ? '' : `<button class="ib" data-act="find" aria-label="글 찾기">${icon('find')}</button><button class="ib" data-act="edit" aria-label="고치기">${icon('edit')}</button>`}<button class="ib" data-act="more" aria-label="더보기">${icon('more')}</button></div>
-<div class="bar" id="findbar"><button class="ib" data-act="findx" aria-label="찾기 닫기">${icon('back')}</button><input id="fq" type="search" enterkeyhint="search" placeholder="이 문서에서 찾기" aria-label="이 문서에서 찾기"><span id="fn"></span><button class="ib" data-act="fprev" aria-label="앞에 있는 것" style="rotate:90deg">${icon('back')}</button><button class="ib" data-act="fnext" aria-label="다음 것" style="rotate:-90deg">${icon('back')}</button></div></div>
-<div class="hud" id="bot"><div class="slide-row"><span id="now">1</span><input type="range" id="bar" min="0" value="0" aria-label="쪽 옮기기"><span id="sum"></span></div><div class="tools" id="tools"></div></div>
-<div class="peek" id="peek"><img alt=""><span></span></div><div class="pageno" id="pageno"></div><div class="lit" id="lit"></div><div id="pickbar" role="status"><span>메모를 달 글자를 누르세요</span><button class="ib" data-act="pickx" aria-label="그만두기">${icon('close')}</button></div>`;
+app.innerHTML = `<div id="stage"></div><div id="long" hidden><div id="col"></div></div><div class="wait" id="wait">${tx('여는 중', 'Opening')}</div>
+<div class="hud" id="top"><div class="bar" id="titlebar"><button class="ib" data-act="home" aria-label="${tx('목록으로', 'Back to list')}">${icon('back')}</button><h1>${esc(doc?.name.replace(/\.[^.]+$/, '') ?? '')}</h1>${comic ? '' : `<button class="ib" data-act="find" aria-label="${tx('글 찾기', 'Find text')}">${icon('find')}</button><button class="ib" data-act="edit" aria-label="${tx('고치기', 'Edit')}">${icon('edit')}</button>`}<button class="ib" data-act="more" aria-label="${tx('더보기', 'More')}">${icon('more')}</button></div>
+<div class="bar" id="findbar"><button class="ib" data-act="findx" aria-label="${tx('찾기 닫기', 'Close search')}">${icon('back')}</button><input id="fq" type="search" enterkeyhint="search" placeholder="${tx('이 문서에서 찾기', 'Find in this document')}" aria-label="${tx('이 문서에서 찾기', 'Find in this document')}"><span id="fn"></span><button class="ib" data-act="fprev" aria-label="${tx('앞에 있는 것', 'Previous match')}" style="rotate:90deg">${icon('back')}</button><button class="ib" data-act="fnext" aria-label="${tx('다음 것', 'Next match')}" style="rotate:-90deg">${icon('back')}</button></div></div>
+<div class="hud" id="bot"><div class="slide-row"><span id="now">1</span><input type="range" id="bar" min="0" value="0" aria-label="${tx('쪽 옮기기', 'Go to page')}"><span id="sum"></span></div><div class="tools" id="tools"></div></div>
+<div class="peek" id="peek"><img alt=""><span></span></div><div class="pageno" id="pageno"></div><div class="lit" id="lit"></div><div id="pickbar" role="status"><span>${tx('메모를 달 글자를 누르세요', 'Tap the text to comment on')}</span><button class="ib" data-act="pickx" aria-label="${tx('그만두기', 'Cancel')}">${icon('close')}</button></div>`;
 const stage = $('#stage'); const long = $('#long'); const col = $('#col');
 
 let count = 0; let sizes: number[][] = []; let frames: Part[][] = []; let at = 0; let half: 0 | 1 = 0; let f = 0; let mode: Exclude<Mode, 'auto'> = 'one';
@@ -75,7 +76,7 @@ function findCrop(img: HTMLImageElement): Crop {
   return [run(h, row), run(w, (k) => colm(w - 1 - k)), run(h, (k) => row(h - 1 - k)), run(w, colm)];
 }
 
-const load = (img: HTMLImageElement, url: string) => new Promise<void>((ok, no) => { img.onload = () => ok(); img.onerror = () => no(Error('이 쪽은 읽지 못했어요')); img.src = url; });
+const load = (img: HTMLImageElement, url: string) => new Promise<void>((ok, no) => { img.onload = () => ok(); img.onerror = () => no(Error(tx('이 쪽은 읽지 못했어요', 'Couldn\'t read this page'))); img.src = url; });
 /** 쪽 그림을 img 에 넣는다. 기다리는 사이 화면 밖으로 나갔으면(w 가 바뀌면) 그리지 않는다. */
 async function fill(img: HTMLImageElement, i: number, css: number) {
   const w = px(css); const want = `${i}:${w}`; img.dataset.want = want; const alive = () => img.isConnected && img.dataset.want === want;
@@ -90,7 +91,7 @@ function makeSlide(k: number): Slide {
   const box = el('<div class="slide"><div class="inner"></div></div>'); const s: Slide = { box, inner: $('.inner', box), w: 0, h: 0, base: 1, z: 1, x: 0, y: 0 };
   const parts = cv.rtl ? [...frames[k]].reverse() : frames[k];
   for (const p of parts) {
-    const d = el(`<div class="part" data-i="${p.i}" role="img" aria-label="${p.i + 1}쪽"><img alt="" decoding="async"></div>`); const img = $<HTMLImageElement>('img', d);
+    const d = el(`<div class="part" data-i="${p.i}" role="img" aria-label="${tx(`${p.i + 1}쪽`, `Page ${p.i + 1}`)}"><img alt="" decoding="async"></div>`); const img = $<HTMLImageElement>('img', d);
     s.inner.append(d); img.style.visibility = 'hidden';
     void fill(img, p.i, VW / parts.length).then(() => {
       if (!img.naturalWidth) return;
@@ -146,17 +147,17 @@ function show(k: number, move = false, fromEnd = false) {
 function step(d: 1 | -1) {
   const s = slides.get(f); if (mode === 'long') { long.scrollBy({ top: d * VH * 0.86, behavior: all.anim ? 'smooth' : 'instant' }); if (d > 0 && long.scrollTop + VH >= long.scrollHeight - 4) finish(); return; }
   if (s && s.h * s.z > VH + 2) { const min = VH - s.h * s.z; if (d > 0 && s.y > min + 4) { s.y = Math.max(min, s.y - VH * 0.86); paint(s, true); return; } if (d < 0 && s.y < -4) { s.y = Math.min(0, s.y + VH * 0.86); paint(s, true); return; } }
-  if (d > 0 && f >= frames.length - 1) { finish(); return; } if (d < 0 && f <= 0) { toast('첫 쪽이에요'); place(true); return; }
+  if (d > 0 && f >= frames.length - 1) { finish(); return; } if (d < 0 && f <= 0) { toast(tx('첫 쪽이에요', 'This is the first page')); place(true); return; }
   show(f + d, true, d < 0);
 }
 
 // ── 이어 보기 ─────────────────────────────────────────────
 let lastTop = 0; let zoom = 1; let tops: number[] = []; let PAD = comic ? 0 : headroom; // 문서 맨 위가 제목 막대에 가리지 않게
 const near = new IntersectionObserver((es) => es.forEach((e) => { const d = e.target as HTMLElement; const img = $<HTMLImageElement>('img', d);
-  if (e.isIntersecting) { if (!img.dataset.want) void fill(img, Number(d.dataset.i), d.offsetWidth).catch(() => { d.append(el('<div class="no">이 쪽은 읽지 못했어요</div>')); }); } else if (!comic) drop(img); }), { root: long, rootMargin: '180% 0px' });
+  if (e.isIntersecting) { if (!img.dataset.want) void fill(img, Number(d.dataset.i), d.offsetWidth).catch(() => { d.append(el(`<div class="no">${tx('이 쪽은 읽지 못했어요', 'Couldn\'t read this page')}</div>`)); }); } else if (!comic) drop(img); }), { root: long, rootMargin: '180% 0px' });
 function measure() { const gap = comic ? 0 : 8; const w = col.offsetWidth; tops = []; let y = PAD; for (let i = 0; i < count; i++) { tops.push(y); const [a, b] = sizeOf(i); y += (w * b) / a + gap; } }
 function longStart(keep = -PAD) {
-  near.disconnect(); col.innerHTML = Array.from({ length: count }, (_, i) => { const [w, h] = sizeOf(i); return `<div class="part" data-i="${i}" role="img" aria-label="${i + 1}쪽" style="aspect-ratio:${w}/${h}"><img alt="" decoding="async"></div>`; }).join('');
+  near.disconnect(); col.innerHTML = Array.from({ length: count }, (_, i) => { const [w, h] = sizeOf(i); return `<div class="part" data-i="${i}" role="img" aria-label="${tx(`${i + 1}쪽`, `Page ${i + 1}`)}" style="aspect-ratio:${w}/${h}"><img alt="" decoding="async"></div>`; }).join('');
   document.body.classList.toggle('gap', !comic); col.style.width = `${Math.min(VW, comic ? 800 : 1100) * zoom}px`; col.style.marginTop = `${PAD}px`; measure();
   long.scrollTop = tops[at] + keep; lastTop = long.scrollTop;
   col.querySelectorAll('.part').forEach((d) => near.observe(d)); marks(col);
@@ -188,10 +189,10 @@ function relayout() {
 
 function finish() {
   store(); const n = tryit(() => call<Doc | null>('sibling', { id: doc.id, step: 1 }));
-  if (!n) { toast('마지막 쪽이에요'); if (mode !== 'long') place(true); return; }
+  if (!n) { toast(tx('마지막 쪽이에요', 'This is the last page')); if (mode !== 'long') place(true); return; }
   if (mode !== 'long') place(true);
-  if (!comic) { toast('마지막 쪽이에요'); return; }
-  sheet('다음 권으로 넘어갈까요?', `<div class="pad" style="width:132px;margin:auto">${cover(n)}</div><p style="text-align:center">${esc(n.name.replace(/\.[^.]+$/, ''))}</p><div class="pad"><button class="btn">이어서 보기</button></div>`, (b) => $('.btn', b).addEventListener('click', () => openDoc(n, '&first=1')));
+  if (!comic) { toast(tx('마지막 쪽이에요', 'This is the last page')); return; }
+  sheet(tx('다음 권으로 넘어갈까요?', 'Go to the next volume?'), `<div class="pad" style="width:132px;margin:auto">${cover(n)}</div><p style="text-align:center">${esc(n.name.replace(/\.[^.]+$/, ''))}</p><div class="pad"><button class="btn">${tx('이어서 보기', 'Continue')}</button></div>`, (b) => $('.btn', b).addEventListener('click', () => openDoc(n, '&first=1')));
 }
 
 // ── 손짓 ─────────────────────────────────────────────────
@@ -262,33 +263,33 @@ for (const box of [stage, long]) box.addEventListener('click', (e) => { if (mous
 addEventListener('keydown', (e) => { if ((e.target as HTMLElement).tagName === 'INPUT') return; if (e.key === 'ArrowRight') step(cv.rtl ? -1 : 1); else if (e.key === 'ArrowLeft') step(cv.rtl ? 1 : -1); else if (e.key === ' ' || e.key === 'PageDown') step(1); else if (e.key === 'PageUp') step(-1); });
 on('key', (v) => { if (!document.querySelector('.veil')) step(v.d as 1 | -1); });
 
-function light(v: number) { all.bright = v; tryit(() => call('view', { bright: v })); const n = $('#lit'); n.textContent = v < 0 ? '밝기 폰 설정대로' : `밝기 ${Math.round(v * 100)}%`; n.classList.add('on'); }
+function light(v: number) { all.bright = v; tryit(() => call('view', { bright: v })); const n = $('#lit'); n.textContent = v < 0 ? tx('밝기 폰 설정대로', 'Brightness: system') : `${tx('밝기 ', 'Brightness ')}${Math.round(v * 100)}%`; n.classList.add('on'); }
 
 // ── 메뉴 ─────────────────────────────────────────────────
 let menuOn = false; let finding = false; let sliding = false;
 function menu(o: boolean) { menuOn = o; document.body.classList.toggle('menu', o); tryit(() => call('view', { bars: o })); }
-const MODE = { auto: '알아서', one: '한쪽', two: '두쪽', long: '이어서' };
+const MODE = { auto: tx('알아서', 'Auto'), one: tx('한쪽', 'Single'), two: tx('두쪽', 'Double'), long: tx('이어서', 'Scroll') };
 function tools() {
-  const many = !solo(); $('#tools').innerHTML = `${many ? `<button data-act="mode">${icon(mode)}${MODE[mode]}</button>` : ''}${comic ? !many ? '' : `<button data-act="rtl" aria-pressed="${cv.rtl}" ${mode === 'long' ? 'disabled' : ''}>${icon('turn')}${cv.rtl ? '왼쪽으로' : '오른쪽으로'}</button>` : `<button data-act="text">${icon('big')}글자만</button>`}${desk ? `<button data-act="memo">${icon('memo')}메모${desk.count() ? `<span class="cnt">${desk.count()}</span>` : ''}</button>` : `<button data-act="crop" aria-pressed="${cv.crop}" ${mode === 'long' ? 'disabled' : ''}>${icon('crop')}여백 자르기</button>`}${many ? `<button data-act="grid">${icon('grid')}쪽 모음</button>` : ''}<button data-act="set">${icon('gear')}보기 설정</button><button data-act="fold" aria-label="메뉴 접기">${icon('down')}접기</button>`;
+  const many = !solo(); $('#tools').innerHTML = `${many ? `<button data-act="mode">${icon(mode)}${MODE[mode]}</button>` : ''}${comic ? !many ? '' : `<button data-act="rtl" aria-pressed="${cv.rtl}" ${mode === 'long' ? 'disabled' : ''}>${icon('turn')}${cv.rtl ? tx('왼쪽으로', 'R → L') : tx('오른쪽으로', 'L → R')}</button>` : `<button data-act="text">${icon('big')}${tx('글자만', 'Text')}</button>`}${desk ? `<button data-act="memo">${icon('memo')}${tx('메모', 'Comments')}${desk.count() ? `<span class="cnt">${desk.count()}</span>` : ''}</button>` : `<button data-act="crop" aria-pressed="${cv.crop}" ${mode === 'long' ? 'disabled' : ''}>${icon('crop')}${tx('여백 자르기', 'Crop')}</button>`}${many ? `<button data-act="grid">${icon('grid')}${tx('쪽 모음', 'Pages')}</button>` : ''}<button data-act="set">${icon('gear')}${tx('보기 설정', 'View')}</button><button data-act="fold" aria-label="${tx('메뉴 접기', 'Hide menu')}">${icon('down')}${tx('접기', 'Hide')}</button>`;
 }
 function settings() {
   const S = (n: string, body: string) => `<label class="set">${n}</label>${body}`;
   const many = !solo(); const paged = many || mode !== 'long';
-  sheet('보기 설정', (many ? S('보기 방식', seg('mode', cv.mode, [...(comic ? [['auto', '알아서'] as [string, string]] : []), ['one', '한쪽'], ['two', '두쪽'], ['long', '이어서']])) : comic ? '' : S('보기 방식', seg('mode', mode === 'long' ? 'long' : 'one', [['long', '폭에 맞게'], ['one', '한 화면에 다']])))
-    + (comic ? !many ? '' : S('넘기는 방향', seg('rtl', cv.rtl, [[false, '왼쪽 → 오른쪽'], [true, '오른쪽 → 왼쪽']])) : S('밤에 보기(색 뒤집기)', seg('night', cv.night, [[false, '끄기'], [true, '켜기']])))
-    + (paged ? S('크기', seg('fit', cv.fit, [['whole', '한 쪽 다 보이게'], ['width', '폭에 꽉 차게']])) : '')
-    + (desk && paged ? S('둘레 빈 여백(이어서 볼 때는 그대로)', seg('crop', cv.crop, [[false, '그대로'], [true, '잘라서 크게']])) : '')
-    + (comic && many ? S('두 쪽이 붙은 그림', seg('split', cv.split, [[true, '나눠서'], [false, '그대로']])) + S('두쪽 보기에서 첫 쪽', seg('alone', cv.alone, [[true, '따로'], [false, '둘째 쪽과']])) : '')
-    + S('화면 밝기', `<div class="slide-row"><input type="range" id="br" min="1" max="100" value="${all.bright < 0 ? 50 : Math.round(all.bright * 100)}" aria-label="화면 밝기"><button class="btn soft sm" id="br0">폰대로</button></div>`)
-    + (comic ? '' : S('문서를 열 때 메뉴', seg('menu', all.menu, [[true, '보이기'], [false, '접어 두기']])))
-    + (many ? S('볼륨 단추로 넘기기', seg('keys', all.keys, [[true, '켜기'], [false, '끄기']])) + S('넘기는 움직임', seg('anim', all.anim, [[true, '켜기'], [false, '바로']])) : ''), (box) => {
+  sheet(tx('보기 설정', 'View'), (many ? S(tx('보기 방식', 'Layout'), seg('mode', cv.mode, [...(comic ? [['auto', tx('알아서', 'Auto')] as [string, string]] : []), ['one', tx('한쪽', 'Single')], ['two', tx('두쪽', 'Double')], ['long', tx('이어서', 'Scroll')]])) : comic ? '' : S(tx('보기 방식', 'Layout'), seg('mode', mode === 'long' ? 'long' : 'one', [['long', tx('폭에 맞게', 'Fit width')], ['one', tx('한 화면에 다', 'Fit page')]])))
+    + (comic ? !many ? '' : S(tx('넘기는 방향', 'Reading direction'), seg('rtl', cv.rtl, [[false, tx('왼쪽 → 오른쪽', 'Left → right')], [true, tx('오른쪽 → 왼쪽', 'Right → left')]])) : S(tx('밤에 보기(색 뒤집기)', 'Night view (inverted colors)'), seg('night', cv.night, [[false, tx('끄기', 'Off')], [true, tx('켜기', 'On')]])))
+    + (paged ? S(tx('크기', 'Size'), seg('fit', cv.fit, [['whole', tx('한 쪽 다 보이게', 'Whole page')], ['width', tx('폭에 꽉 차게', 'Fill width')]])) : '')
+    + (desk && paged ? S(tx('둘레 빈 여백(이어서 볼 때는 그대로)', 'Page margins (kept when scrolling)'), seg('crop', cv.crop, [[false, tx('그대로', 'Keep')], [true, tx('잘라서 크게', 'Crop')]])) : '')
+    + (comic && many ? S(tx('두 쪽이 붙은 그림', 'Two pages in one image'), seg('split', cv.split, [[true, tx('나눠서', 'Split')], [false, tx('그대로', 'Keep')]])) + S(tx('두쪽 보기에서 첫 쪽', 'First page in double view'), seg('alone', cv.alone, [[true, tx('따로', 'Alone')], [false, tx('둘째 쪽과', 'With page 2')]])) : '')
+    + S(tx('화면 밝기', 'Brightness'), `<div class="slide-row"><input type="range" id="br" min="1" max="100" value="${all.bright < 0 ? 50 : Math.round(all.bright * 100)}" aria-label="${tx('화면 밝기', 'Brightness')}"><button class="btn soft sm" id="br0">${tx('폰대로', 'System')}</button></div>`)
+    + (comic ? '' : S(tx('문서를 열 때 메뉴', 'Menu when opening'), seg('menu', all.menu, [[true, tx('보이기', 'Show')], [false, tx('접어 두기', 'Hidden')]])))
+    + (many ? S(tx('볼륨 단추로 넘기기', 'Turn pages with volume buttons'), seg('keys', all.keys, [[true, tx('켜기', 'On')], [false, tx('끄기', 'Off')]])) + S(tx('넘기는 움직임', 'Page-turn animation'), seg('anim', all.anim, [[true, tx('켜기', 'On')], [false, tx('바로', 'Off')]])) : ''), (box) => {
     wireSegs(box, (k, v) => { if (k in all) { (all as Record<string, unknown>)[k] = v; saveAll(); if (k === 'keys') call('view', { keys: v }); return; } (cv as Record<string, unknown>)[k] = v; saveCv(); relayout(); });
     $('#br', box).addEventListener('input', (e) => { light(Number((e.target as HTMLInputElement).value) / 100); }); $('#br', box).addEventListener('change', () => { saveAll(); $('#lit').classList.remove('on'); });
     $('#br0', box).addEventListener('click', () => { light(-1); saveAll(); setTimeout(() => $('#lit').classList.remove('on'), 900); });
   });
 }
 function gridView() {
-  sheet('쪽 모음', `<div class="thumbs">${Array.from({ length: count }, (_, i) => `<button data-i="${i}" ${i === at ? 'aria-current="true"' : ''}><img decoding="async" alt="">${i + 1}</button>`).join('')}</div>`, (box, close) => { $('[aria-current]', box)?.scrollIntoView({ block: 'center' });
+  sheet(tx('쪽 모음', 'Pages'), `<div class="thumbs">${Array.from({ length: count }, (_, i) => `<button data-i="${i}" ${i === at ? 'aria-current="true"' : ''}><img decoding="async" alt="">${i + 1}</button>`).join('')}</div>`, (box, close) => { $('[aria-current]', box)?.scrollIntoView({ block: 'center' });
     const eye = new IntersectionObserver((es) => es.forEach((e) => { const img = $<HTMLImageElement>('img', e.target as HTMLElement); if (e.isIntersecting) { if (!img.dataset.want) void fill(img, Number((e.target as HTMLElement).dataset.i), 80).catch(() => {}); } else if (!img.src) drop(img); }), { rootMargin: '300px 0px' }); box.querySelectorAll('[data-i]').forEach((b) => eye.observe(b));
     box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) { close(); jump(Number(b.dataset.i)); menu(false); } }); });
 }
@@ -296,16 +297,16 @@ document.addEventListener('click', (e) => {
   const act = (e.target as HTMLElement).closest<HTMLElement>('.hud [data-act],#pickbar [data-act]')?.dataset.act; if (!act) return;
   if (act === 'home') { store(); home(); } else if (act === 'edit') { store(); go(`edit.html?id=${doc.id}&from=read`); } else if (act === 'text') { store(); go(`read.html?id=${doc.id}&as=text`); }
   else if (act === 'mode') { const order = ['one', 'two', 'long'] as const; cv.mode = order[(order.indexOf(mode) + 1) % 3]; zoom = 1; saveCv(); relayout(); }
-  else if (act === 'rtl') { cv.rtl = !cv.rtl; saveCv(); relayout(); toast(cv.rtl ? '왼쪽을 누르면 다음 쪽이에요' : '오른쪽을 누르면 다음 쪽이에요'); }
-  else if (act === 'crop') { cv.crop = !cv.crop; saveCv(); relayout(); } else if (act === 'grid') gridView(); else if (act === 'memo') void desk?.list(); else if (act === 'pickx') pick(false); else if (act === 'set') settings(); else if (act === 'fold') { if (finding) { $('#fq').blur(); findOff(); } menu(false); if (!all.folded) { all.folded = true; saveAll(); toast('화면 가운데를 누르면 메뉴가 다시 나와요'); } }
+  else if (act === 'rtl') { cv.rtl = !cv.rtl; saveCv(); relayout(); toast(cv.rtl ? tx('왼쪽을 누르면 다음 쪽이에요', 'Tap the left side for the next page') : tx('오른쪽을 누르면 다음 쪽이에요', 'Tap the right side for the next page')); }
+  else if (act === 'crop') { cv.crop = !cv.crop; saveCv(); relayout(); } else if (act === 'grid') gridView(); else if (act === 'memo') void desk?.list(); else if (act === 'pickx') pick(false); else if (act === 'set') settings(); else if (act === 'fold') { if (finding) { $('#fq').blur(); findOff(); } menu(false); if (!all.folded) { all.folded = true; saveAll(); toast(tx('화면 가운데를 누르면 메뉴가 다시 나와요', 'Tap the middle to bring the menu back')); } }
   else if (act === 'find') { finding = true; document.body.classList.add('finding'); $<HTMLInputElement>('#fq').focus(); } else if (act === 'findx') findOff(); else if (act === 'fnext') hop(1); else if (act === 'fprev') hop(-1);
-  else if (act === 'more') sheet(doc.name, `${item('share', 'share', '보내기')}${comic ? '' : item('print', 'doc', office ? '인쇄 · PDF로 저장' : '인쇄하기')}${item('fav', 'star', doc.fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기')}${comic ? item('next', 'shelf', '다음 권 열기') : ''}`, (box, close) => box.addEventListener('click', (x) => {
+  else if (act === 'more') sheet(doc.name, `${item('share', 'share', tx('보내기', 'Share'))}${comic ? '' : item('print', 'doc', office ? tx('인쇄 · PDF로 저장', 'Print · Save as PDF') : tx('인쇄하기', 'Print'))}${item('fav', 'star', doc.fav ? tx('즐겨찾기에서 빼기', 'Remove from favorites') : tx('즐겨찾기에 넣기', 'Add to favorites'))}${comic ? item('next', 'shelf', tx('다음 권 열기', 'Open next volume')) : ''}`, (box, close) => box.addEventListener('click', (x) => {
     const a = (x.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act; if (!a) return; close();
-    tryit(() => { if (a === 'share') call('share', { id: doc.id }); if (a === 'print') { if (engine) engine.print(doc.name).catch(() => toast('인쇄 준비를 못 했어요. 다시 해 주세요', true)); else call('print', { id: doc.id }); } if (a === 'fav') { doc.fav = !doc.fav; call('fav', { id: doc.id, on: doc.fav }); toast(doc.fav ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); } if (a === 'next') { const n = call<Doc | null>('sibling', { id: doc.id, step: 1 }); if (n) { store(); openDoc(n); } else toast('이 폴더에 다음 권이 없어요'); } });
+    tryit(() => { if (a === 'share') call('share', { id: doc.id }); if (a === 'print') { if (engine) engine.print(doc.name).catch(() => toast(tx('인쇄 준비를 못 했어요. 다시 해 주세요', 'Couldn\'t prepare printing. Please try again'), true)); else call('print', { id: doc.id }); } if (a === 'fav') { doc.fav = !doc.fav; call('fav', { id: doc.id, on: doc.fav }); toast(doc.fav ? tx('즐겨찾기에 넣었어요', 'Added to favorites') : tx('즐겨찾기에서 뺐어요', 'Removed from favorites')); } if (a === 'next') { const n = call<Doc | null>('sibling', { id: doc.id, step: 1 }); if (n) { store(); openDoc(n); } else toast(tx('이 폴더에 다음 권이 없어요', 'No next volume in this folder')); } });
   }));
 });
 let peekT = 0;
-bar.addEventListener('input', () => { sliding = true; const i = Number(bar.value); $('#now').textContent = String(i + 1); const p = $('#peek'); p.classList.add('on'); $('span', p).textContent = `${i + 1}쪽`; clearTimeout(peekT); peekT = window.setTimeout(() => { void fill($<HTMLImageElement>('img', p), i, 80).catch(() => {}); }, 50); });
+bar.addEventListener('input', () => { sliding = true; const i = Number(bar.value); $('#now').textContent = String(i + 1); const p = $('#peek'); p.classList.add('on'); $('span', p).textContent = tx(`${i + 1}쪽`, `Page ${i + 1}`); clearTimeout(peekT); peekT = window.setTimeout(() => { void fill($<HTMLImageElement>('img', p), i, 80).catch(() => {}); }, 50); });
 bar.addEventListener('change', () => { sliding = false; $('#peek').classList.remove('on'); jump(Number(bar.value)); });
 
 // ── 메모 ─────────────────────────────────────────────────
@@ -334,8 +335,8 @@ function marks(root: ParentNode) {
 }
 function hop(d: number, to?: number) { if (!hits.length) return; hi = to ?? (hi + d + hits.length) % hits.length; $('#fn').textContent = `${hi + 1}/${hits.length}`; const h = hits[hi]; if (mode === 'long') { long.scrollTop = Math.max(0, tops[h.p] + (h.r[0]?.[1] ?? 0) * (col.offsetWidth * sizeOf(h.p)[1]) / sizeOf(h.p)[0] - VH * 0.35); marks(col); } else { if (frames[f].every((p) => p.i !== h.p)) jump(h.p); slides.forEach((s) => marks(s.inner)); } }
 function findOff() { finding = false; hits = []; document.body.classList.remove('finding'); marks(col); slides.forEach((s) => marks(s.inner)); $('#fn').textContent = ''; }
-$('#fq').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const q = (e.target as HTMLInputElement).value.trim(); if (!q) return; (e.target as HTMLElement).blur(); $('#fn').textContent = '찾는 중';
-  (engine ? engine.find(q) : ask<Hit[]>('pdfFind', { id: doc.id, q })).then((h) => { hits = h; if (!h.length) { $('#fn').textContent = '없음'; toast(office ? '찾는 글이 없어요' : '찾는 글이 없어요. 사진으로 된 PDF는 찾기가 안 돼요'); return; } hop(0, Math.max(0, h.findIndex((x) => x.p >= at))); }, (x: Error) => { $('#fn').textContent = ''; toast(x.message, true); }); });
+$('#fq').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const q = (e.target as HTMLInputElement).value.trim(); if (!q) return; (e.target as HTMLElement).blur(); $('#fn').textContent = tx('찾는 중', 'Searching');
+  (engine ? engine.find(q) : ask<Hit[]>('pdfFind', { id: doc.id, q })).then((h) => { hits = h; if (!h.length) { $('#fn').textContent = tx('없음', 'None'); toast(office ? tx('찾는 글이 없어요', 'No matches') : tx('찾는 글이 없어요. 사진으로 된 PDF는 찾기가 안 돼요', 'No matches. Scanned PDFs can\'t be searched')); return; } hop(0, Math.max(0, h.findIndex((x) => x.p >= at))); }, (x: Error) => { $('#fn').textContent = ''; toast(x.message, true); }); });
 
 window.__adBack = () => { if (closeSheet()) return true; if (picking) { pick(false); return true; } if (finding) { findOff(); return true; } store(); home(); return true; };
 on('inset', (v) => { inset(v as Edge); const p = comic ? 0 : headroom; if (p !== PAD) { PAD = p; if (count) relayout(); } });
@@ -343,18 +344,18 @@ on('hide', store); let rT = 0; addEventListener('resize', () => { if ((finding |
 
 // ── 열기 ─────────────────────────────────────────────────
 function password(again: boolean) {
-  sheet('암호가 걸린 PDF예요', `<input class="field" type="password" placeholder="암호" aria-label="암호"><p>${again ? '암호가 달라요. 다시 넣어 주세요.' : '암호는 저장하지 않아요.'}</p><div class="pad"><button class="btn">열기</button></div>`, (b, close) => { const i = $<HTMLInputElement>('input', b); i.focus(); const ok = () => { const v = i.value; close(); void open(v); }; $('.btn', b).addEventListener('click', ok); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); }); });
+  sheet(tx('암호가 걸린 PDF예요', 'This PDF is password-protected'), `<input class="field" type="password" placeholder="${tx('암호', 'Password')}" aria-label="${tx('암호', 'Password')}"><p>${again ? tx('암호가 달라요. 다시 넣어 주세요.', 'Wrong password. Try again.') : tx('암호는 저장하지 않아요.', 'The password is never stored.')}</p><div class="pad"><button class="btn">${tx('열기', 'Open')}</button></div>`, (b, close) => { const i = $<HTMLInputElement>('input', b); i.focus(); const ok = () => { const v = i.value; close(); void open(v); }; $('.btn', b).addEventListener('click', ok); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); }); });
 }
 async function open(pass?: string) {
   if (comic) count = (await ask<string[]>('comic', { id: doc.id })).length;
   else if (office) { const { openEngine } = await import('./engine'); engine = await openEngine((await readFile(doc.id)).bytes, doc.kind, () => at); count = engine.count; sizes = engine.sizes; }
-  else { const r = await ask<{ count?: number; sizes?: number[][]; pass?: boolean }>('pdf', { id: doc.id, pass }); if (r.count === undefined) { $('#wait').hidden = true; if (r.pass) password(!!pass); else toast('이 폰에서는 암호 걸린 PDF를 열 수 없어요', true); return; } count = r.count; sizes = r.sizes ?? []; }
-  if (!count) throw Error(comic ? '이 파일 안에 그림이 없어요' : '보여 줄 쪽이 없는 문서예요');
+  else { const r = await ask<{ count?: number; sizes?: number[][]; pass?: boolean }>('pdf', { id: doc.id, pass }); if (r.count === undefined) { $('#wait').hidden = true; if (r.pass) password(!!pass); else toast(tx('이 폰에서는 암호 걸린 PDF를 열 수 없어요', 'This phone can\'t open password-protected PDFs'), true); return; } count = r.count; sizes = r.sizes ?? []; }
+  if (!count) throw Error(comic ? tx('이 파일 안에 그림이 없어요', 'There are no images in this file') : tx('보여 줄 쪽이 없는 문서예요', 'This document has no pages'));
   $('#wait').remove(); const first = new URLSearchParams(location.search).has('first'); const pos = !first && doc.pos ? (JSON.parse(doc.pos) as { i?: number; h?: 0 | 1 }) : {};
   at = clamp(pos.i ?? 0, 0, count - 1); half = pos.h ?? 0; if (doc.frac >= 1 && comic && at === count - 1) { at = 0; half = 0; }
   if (comic) { const s = await Promise.race([ask<number[][]>('comicSizes', { id: doc.id }).then((v) => { if (!sizes.length) sizes = v; else { sizes = v; relayout(); } return v; }), new Promise<null>((r) => setTimeout(() => r(null), 350))]); if (!s) sizes = Array.from({ length: count }, () => [0, 0]); }
   relayout(); saidCopy(); if (desk && small(doc)) setTimeout(() => { void desk!.load(true).catch((e) => console.error(e)); }, 900); // 첫 쪽이 다 그려진 뒤 조용히
-  if (!all.hinted && !solo()) { const h = el('<div class="hint"><div>누르면<br>앞 쪽</div><div>누르면 메뉴<br>두 번 누르면 확대</div><div>누르면<br>다음 쪽</div></div>'); document.body.append(h); h.addEventListener('click', () => { h.remove(); all.hinted = true; saveAll(); }); } else if (!comic && all.menu) menu(true);
+  if (!all.hinted && !solo()) { const h = el(`<div class="hint"><div>${tx('누르면', 'Tap for')}<br>${tx('앞 쪽', 'previous page')}</div><div>${tx('누르면 메뉴', 'Tap for menu')}<br>${tx('두 번 누르면 확대', 'Double-tap to zoom')}</div><div>${tx('누르면', 'Tap for')}<br>${tx('다음 쪽', 'next page')}</div></div>`); document.body.append(h); h.addEventListener('click', () => { h.remove(); all.hinted = true; saveAll(); }); } else if (!comic && all.menu) menu(true);
   for (let n = sizes.length; !comic && n < count;) { const more = await ask<number[][]>('pdfSizes', { id: doc.id, from: n }); if (!more.length) break; sizes.push(...more); n = sizes.length; if (mode === 'long') { const off = long.scrollTop - tops[at]; longStart(off); } }
 }
-if (doc) { tryit(() => call('view', { full: true, bars: false, awake: true, keys: all.keys, bright: all.bright, darkbg: comic })); open().catch((e: Error) => { console.error(e); $('#wait').innerHTML = `<div class="blank"><b>${esc(office ? '이 문서는 모양 그대로 보여 주지 못했어요' : e.message)}</b>${office ? '<button class="btn" id="asText">글자만 보기</button>' : ''}<button class="btn soft" id="bye">목록으로</button></div>`; if (office) $('#asText').addEventListener('click', () => go(`read.html?id=${doc.id}&as=text`)); $('#bye').addEventListener('click', home); }); }
+if (doc) { tryit(() => call('view', { full: true, bars: false, awake: true, keys: all.keys, bright: all.bright, darkbg: comic })); open().catch((e: Error) => { console.error(e); $('#wait').innerHTML = `<div class="blank"><b>${esc(office ? tx('이 문서는 모양 그대로 보여 주지 못했어요', 'Couldn\'t show this document with its layout') : e.message)}</b>${office ? `<button class="btn" id="asText">${tx('글자만 보기', 'Show text only')}</button>` : ''}<button class="btn soft" id="bye">${tx('목록으로', 'Back to list')}</button></div>`; if (office) $('#asText').addEventListener('click', () => go(`read.html?id=${doc.id}&as=text`)); $('#bye').addEventListener('click', home); }); }

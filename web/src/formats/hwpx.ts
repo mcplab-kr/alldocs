@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { requiredXml } from './zipEntry';
 import JSZip from 'jszip';
 import { anchorParagraph, nativeDocument, type ParagraphAnchor } from './nativeRich';
@@ -210,9 +211,9 @@ export async function parseHwpx(bytes: Uint8Array): Promise<RichDocumentModel> {
     });
 
   if (sectionPaths.some((path, i) => path.toLowerCase() !== 'contents/section' + i + '.xml'))
-    throw Error('HWPX 본문 구역 번호가 이어지지 않습니다. 원본을 다시 받아 주세요.');
+    throw Error(tx('HWPX 본문 구역 번호가 이어지지 않습니다. 원본을 다시 받아 주세요.', 'This HWPX file has missing sections. Please download it again.'));
   if (sectionPaths.length === 0) {
-    throw new Error('유효한 HWPX 문서가 아닙니다 (Contents/section0.xml 없음).');
+    throw new Error(tx('유효한 HWPX 문서가 아닙니다 (Contents/section0.xml 없음).', 'This isn\'t a valid HWPX file.'));
   }
 
   let headerText = '';

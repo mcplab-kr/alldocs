@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 // Parsed source trees are read-only. Index siblings once, even for thousands
 // of paragraphs in a single section. Serialization uses a separate mutable DOM.
 const siblingIndexes = new WeakMap<Element, Map<string, WeakMap<Element, number>>>();
@@ -83,7 +84,7 @@ const boundaries = new Set(['bookmarkStart', 'bookmarkEnd', 'commentRangeStart',
 // Ordinary style changes can span runs. Moving all replacement characters to
 // the first run across a semantic boundary can detach a link or a comment.
 function checkTextSpan(nodes: Element[], start: number, end: number) {
-  if (protectedSource(nodes[0])) throw Error('보호된 셀이나 콘텐츠는 수정할 수 없습니다.');
+  if (protectedSource(nodes[0])) throw Error(tx('보호된 셀이나 콘텐츠는 수정할 수 없습니다.', 'Protected cells or content can\'t be edited.'));
   if (start === end || nodes.length < 2) return;
   let position = 0, first: Element | undefined, last: Element | undefined;
   for (const node of nodes) {
@@ -97,7 +98,7 @@ function checkTextSpan(nodes: Element[], start: number, end: number) {
   }
   if (!first || !last || first === last) return;
   const scope = first.parentElement?.parentElement;
-  const message = '링크·책갈피·메모 또는 필드 경계에서 나누어 수정하세요.';
+  const message = tx('링크·책갈피·메모 또는 필드 경계에서 나누어 수정하세요.', 'Edit the text before and after a link, bookmark, comment or field separately.');
   if (!scope || scope !== last.parentElement?.parentElement) throw Error(message);
   let inside = false;
   for (const part of scope.getElementsByTagName('*')) {

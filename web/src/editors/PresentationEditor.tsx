@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { t } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -241,7 +242,7 @@ export function PresentationEditor({
           y: 12,
           w: 84,
           h: 16,
-          text: '제목을 입력하세요',
+          text: tx('제목을 입력하세요', 'Click to add title'),
           fontSize: 30,
           bold: true,
           align: 'left',
@@ -254,7 +255,7 @@ export function PresentationEditor({
           y: 34,
           w: 84,
           h: 48,
-          text: '본문 내용을 입력하세요',
+          text: tx('본문 내용을 입력하세요', 'Click to add text'),
           fontSize: 18,
           align: 'left',
           color: '#334155',
@@ -322,7 +323,7 @@ export function PresentationEditor({
           y: 36,
           w: 60,
           h: 18,
-          text: '새 텍스트 상자',
+          text: tx('새 텍스트 상자', 'New text box'),
           fontSize: 20,
           color: '#0F172A',
           align: 'left',
@@ -372,9 +373,9 @@ export function PresentationEditor({
           w: 80,
           h: 34,
           tableRows: [
-            ['항목', '내용', '비고'],
-            ['항목 1', '설명 입력', '진행'],
-            ['항목 2', '설명 입력', '완료'],
+            [tx('항목', 'Item'), tx('내용', 'Details'), tx('비고', 'Notes')],
+            [tx('항목 1', 'Item 1'), tx('설명 입력', 'Description'), tx('진행', 'In progress')],
+            [tx('항목 2', 'Item 2'), tx('설명 입력', 'Description'), tx('완료', 'Done')],
           ],
         },
       ],
@@ -1121,7 +1122,7 @@ export function PresentationEditor({
                   onClick={() => {
                     const nextRows = selectedEl.tableRows!.map((r, ri) => [
                       ...r,
-                      ri === 0 ? `열 ${r.length + 1}` : '',
+                      ri === 0 ? tx(`열 ${r.length + 1}`, `Column ${r.length + 1}`) : '',
                     ]);
                     updateElement(selectedEl.id, { tableRows: nextRows }, true);
                   }}

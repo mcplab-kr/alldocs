@@ -1,4 +1,5 @@
 /** 한글·워드·PPT 를 PDF 처럼 쪽 그림으로 내준다. 그리는 부품이 상태를 하나만 들고 있어 한 번에 한 쪽씩 줄 세운다. */
+import { t as tx } from '../i18n';
 import type { OfficeLayout, PrintTextRun } from '../platform/officeLayout';
 import type { Kind } from './native';
 
@@ -18,7 +19,7 @@ export async function openEngine(bytes: Uint8Array, kind: Kind, now: () => numbe
     const key = `${i}:${w}`; const old = kept.get(key); if (old) { kept.delete(key); kept.set(key, old); return old; }
     const c = document.createElement('canvas'); await lay.render(c, i, w, 1);
     const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 0; if (!b) throw Error('이 쪽은 그리지 못했어요');
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 0; if (!b) throw Error(tx('이 쪽은 그리지 못했어요', 'Couldn\'t draw this page'));
     kept.set(key, b); if (kept.size > 36) kept.delete(kept.keys().next().value!); return b;
   }
   async function pump() {

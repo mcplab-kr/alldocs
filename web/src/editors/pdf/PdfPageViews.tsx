@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import { AD } from '../../ad/files';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import { queuePageWork } from '../../hooks/pageWorkQueue';
@@ -380,7 +381,7 @@ export function PdfPageView({
         type: tool,
         x: pt.x,
         y: pt.y,
-        text: AD ? '' : tool === 'note' ? '검토 메모' : '텍스트 입력',
+        text: AD ? '' : tool === 'note' ? tx('검토 메모', 'Note') : tx('텍스트 입력', 'Text'),
         fontSize: tool === 'note' ? 12 : 15,
         color: tool === 'note' ? '#713F12' : color,
       });
@@ -687,7 +688,7 @@ export function PdfPageView({
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onRemoveRedactionBox(box.id); }}
                 className="opacity-0 group-hover:opacity-100 focus:opacity-100 absolute -top-2.5 -right-2.5 p-1 rounded-full bg-rose-600 text-white shadow-xs"
-                aria-label="가리기 후보 제거"
+                aria-label={tx('가리기 후보 제거', 'Remove redaction')}
               >
                 <Trash2 className="w-2.5 h-2.5" />
               </button>
@@ -731,7 +732,7 @@ export function PdfPageView({
                     data-testid="pdf-annot-resize-handle"
                     onPointerDown={(e) => startAnnotResize(e, a, 0.2, 0.03)}
                     className="absolute -right-1.5 -bottom-1.5 w-3 h-3 rounded-full bg-[var(--accent)] border-2 border-white cursor-nwse-resize z-20"
-                    title="크기 조절"
+                    title={tx('크기 조절', 'Resize')}
                   />
                 )}
                 <button
@@ -743,8 +744,8 @@ export function PdfPageView({
                   className={`${
                     selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                   } focus:opacity-100 absolute -top-2.5 -right-2.5 p-1 rounded-full bg-rose-600 text-white shadow-xs`}
-                  title="형광펜 삭제"
-                  aria-label="형광펜 삭제"
+                  title={tx('형광펜 삭제', 'Delete highlight')}
+                  aria-label={tx('형광펜 삭제', 'Delete highlight')}
                 >
                   <Trash2 className="w-2.5 h-2.5" />
                 </button>
@@ -776,8 +777,8 @@ export function PdfPageView({
                 top: `${Math.max(0, a.points![0].y * 100 - 3)}%`,
               }}
               className="z-20 p-1 rounded-full bg-rose-600 text-white shadow-xs"
-              title="그리기 삭제"
-              aria-label="그리기 삭제"
+              title={tx('그리기 삭제', 'Delete drawing')}
+              aria-label={tx('그리기 삭제', 'Delete drawing')}
             >
               <Trash2 className="w-3 h-3" />
             </button>
@@ -813,7 +814,7 @@ export function PdfPageView({
               >
                 <img
                   src={a.imageDataUrl}
-                  alt="서명"
+                  alt={tx('서명', 'Signature')}
                   draggable={false}
                   className="w-full h-full object-contain pointer-events-none"
                 />
@@ -823,7 +824,7 @@ export function PdfPageView({
                     data-testid="pdf-annot-resize-handle"
                     onPointerDown={(e) => startAnnotResize(e, a, 0.24, 0.1)}
                     className="absolute -right-1.5 -bottom-1.5 w-3 h-3 rounded-full bg-[var(--accent)] border-2 border-white cursor-nwse-resize z-20"
-                    title="크기 조절"
+                    title={tx('크기 조절', 'Resize')}
                   />
                 )}
                 <button
@@ -835,8 +836,8 @@ export function PdfPageView({
                   className={`${
                     selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                   } focus:opacity-100 absolute -top-2.5 -right-2.5 p-1 rounded-full bg-rose-600 text-white shadow-xs`}
-                  title="서명 삭제"
-                  aria-label="서명 삭제"
+                  title={tx('서명 삭제', 'Delete signature')}
+                  aria-label={tx('서명 삭제', 'Delete signature')}
                 >
                   <Trash2 className="w-2.5 h-2.5" />
                 </button>
@@ -881,7 +882,7 @@ export function PdfPageView({
                   value={a.text ?? ''}
                   onFocus={() => onSelectAnnotation(a.id)}
                   onChange={(e) => onUpdateAnnotation(a.id, { text: e.target.value })}
-                  placeholder="덮어쓸 텍스트…"
+                  placeholder={tx('덮어쓸 텍스트…', 'Replacement text…')}
                   style={{ fontSize: `${(a.fontSize ?? 12) * zoom}px`, color: a.color }}
                   className="w-full h-full px-1 bg-transparent outline-none"
                 />
@@ -891,7 +892,7 @@ export function PdfPageView({
                     data-testid="pdf-annot-resize-handle"
                     onPointerDown={(e) => startAnnotResize(e, a, 0.25, 0.04)}
                     className="absolute -right-1.5 -bottom-1.5 w-3 h-3 rounded-full bg-[var(--accent)] border-2 border-white cursor-nwse-resize z-20"
-                    title="크기 조절"
+                    title={tx('크기 조절', 'Resize')}
                   />
                 )}
                 <button
@@ -903,8 +904,8 @@ export function PdfPageView({
                   className={`${
                     selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                   } focus:opacity-100 absolute -top-2.5 -right-2.5 p-1 rounded-full bg-rose-600 text-white shadow-xs`}
-                  title="지우개 삭제"
-                  aria-label="지우개 삭제"
+                  title={tx('지우개 삭제', 'Delete eraser mark')}
+                  aria-label={tx('지우개 삭제', 'Delete eraser mark')}
                 >
                   <Trash2 className="w-2.5 h-2.5" />
                 </button>
@@ -947,7 +948,7 @@ export function PdfPageView({
                     type="text"
                     value={a.text ?? ''}
                     autoFocus={AD && !a.text}
-                    placeholder={AD ? '여기에 적어요' : undefined}
+                    placeholder={AD ? tx('여기에 적어요', 'Write here') : undefined}
                     onFocus={() => onSelectAnnotation(a.id)}
                     onChange={(e) => onUpdateAnnotation(a.id, { text: e.target.value })}
                     style={{
@@ -969,8 +970,8 @@ export function PdfPageView({
                     className={`${
                       selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                     } focus:opacity-100 p-1 rounded bg-rose-600 text-white shadow-xs`}
-                    title="주석 삭제"
-                    aria-label="주석 삭제"
+                    title={tx('주석 삭제', 'Delete annotation')}
+                    aria-label={tx('주석 삭제', 'Delete annotation')}
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -981,8 +982,8 @@ export function PdfPageView({
         </>}
       </div>
       <span className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-        페이지 {pageNumber}
-        {pageItem.rotation % 360 !== 0 ? ` · ${pageItem.rotation}° 회전` : ''}
+        {tx('페이지', 'Page')} {pageNumber}
+        {pageItem.rotation % 360 !== 0 ? ` · ${pageItem.rotation}° ${tx('회전', 'rotated')}` : ''}
       </span>
     </div>
   );

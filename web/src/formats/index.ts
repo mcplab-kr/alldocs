@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import type { DocumentFormat, OpenDocument } from '../types/document';
 import { detectDocumentFormat, getExtension } from './registry';
 import { parseTextDocument, serializeTextDocument } from './text';
@@ -26,12 +27,12 @@ export async function openDocumentFromBytes(
 ): Promise<OpenDocument> {
   const format = options?.forceFormat ?? (await detectDocumentFormat(name, bytes));
   if (['docx', 'xlsx', 'pptx', 'hwpx', 'hwp', 'xls'].includes(format)) {
-    if (!bytes.length) throw Error(format.toUpperCase() + ' 파일이 비어 있습니다. 원본을 다시 받아 주세요.');
+    if (!bytes.length) throw Error(format.toUpperCase() + tx(' 파일이 비어 있습니다. 원본을 다시 받아 주세요.', ' file is empty. Please download it again.'));
     try {
       return await openDetectedDocument(name, bytes, format, options);
     } catch (error) {
       if (error instanceof Error && /[가-힣]/.test(error.message)) throw error;
-      throw Error(format.toUpperCase() + ' 문서를 읽지 못했습니다. 파일이 손상되었거나 암호로 보호되어 있는지 확인하고 원본 앱에서 다시 저장해 주세요.', { cause: error });
+      throw Error(format.toUpperCase() + tx(' 문서를 읽지 못했습니다. 파일이 손상되었거나 암호로 보호되어 있는지 확인하고 원본 앱에서 다시 저장해 주세요.', ' file couldn\'t be read. It may be damaged or password-protected. Try saving it again in its original app.'), { cause: error });
     }
   }
   return openDetectedDocument(name, bytes, format, options);
@@ -107,7 +108,7 @@ async function openDetectedDocument(name: string, bytes: Uint8Array, format: Doc
       parsed = await parseNativeHwp(bytes);
     } catch {
       parsed = parseLegacyHwp(bytes);
-      parsed.warnings = ['HWP 원본을 편집할 수 없어 읽기 전용으로 열었습니다.'];
+      parsed.warnings = [tx('HWP 원본을 편집할 수 없어 읽기 전용으로 열었습니다.', 'This HWP file can\'t be edited, so it is open as read-only.')];
     }
     return {
       id,
@@ -240,10 +241,10 @@ export async function serializeDocumentToBytes(
       }
     }
     if (format === 'hwp') {
-      throw Error('HWP 원본을 안전하게 수정할 수 없습니다. 변경을 취소하거나 별도로 내보내세요.');
+      throw Error(tx('HWP 원본을 안전하게 수정할 수 없습니다. 변경을 취소하거나 별도로 내보내세요.', 'This HWP file can\'t be changed safely. Undo the change or export a copy.'));
     }
     if (same && data.originalBytes && (original || doc.dirty) && !options?.allowRebuild) {
-      throw new Error('이 편집은 원본 서식을 유지해 저장할 수 없습니다. 변환 사본으로 저장하세요.');
+      throw new Error(tx('이 편집은 원본 서식을 유지해 저장할 수 없습니다. 변환 사본으로 저장하세요.', 'This edit can\'t be saved with the original formatting. Save a converted copy.'));
     }
     if (format === 'hwpx') return {bytes:await serializeHwpx(data.html, hfOpts), actualFormat:'hwpx'};
     if (fmt === 'markdown' || fmt === 'text') {
@@ -256,7 +257,7 @@ export async function serializeDocumentToBytes(
 
   if (doc.payload.kind === 'spreadsheet') {
     if (fmt === 'xls' && !options?.allowRebuild) {
-      throw Error('XLS·ODS는 원본 저장을 지원하지 않습니다. XLSX 변환 사본을 별도로 저장하세요.');
+      throw Error(tx('XLS·ODS는 원본 저장을 지원하지 않습니다. XLSX 변환 사본을 별도로 저장하세요.', 'XLS and ODS can\'t be saved in place. Save an XLSX copy instead.'));
     }
     if (fmt === 'csv') {
       return { bytes: serializeCsv(doc.payload.data), actualFormat: 'csv' };
@@ -277,7 +278,7 @@ export async function serializeDocumentToBytes(
     };
   }
 
-  throw new Error(`지원하지 않는 저장 포맷입니다: ${fmt}`);
+  throw new Error(`${tx('지원하지 않는 저장 포맷입니다: ', 'Unsupported format: ')}${fmt}`);
 }
 
 export type SampleTemplateKey =
@@ -362,8 +363,8 @@ export async function createSampleDocument(kind: SampleTemplateKey): Promise<Ope
       <h2>마일스톤 요약</h2>
       <table>
         <tbody>
-          <tr><th>단계</th><th>내용</th><th>상태</th></tr>
-          <tr><td>1단계</td><td>포맷 감지 및 로컬 파서 구현</td><td>완료</td></tr>
+          <tr><th>단계</th><th>${tx('내용', 'Details')}</th><th>상태</th></tr>
+          <tr><td>1단계</td><td>포맷 감지 및 로컬 파서 구현</td><td>${tx('완료', 'Done')}</td></tr>
           <tr><td>2단계</td><td>전용 편집기 UI 및 모바일 대응</td><td>진행 중</td></tr>
         </tbody>
       </table>
@@ -384,7 +385,7 @@ export async function createSampleDocument(kind: SampleTemplateKey): Promise<Ope
       <p>2. 수정 완료 후 상단 <strong>저장</strong> 버튼으로 즉시 .hwpx 파일을 내려받거나 덮어쓸 수 있습니다.</p>
       <table>
         <tbody>
-          <tr><th>항목</th><th>담당 부서</th><th>비고</th></tr>
+          <tr><th>${tx('항목', 'Item')}</th><th>담당 부서</th><th>${tx('비고', 'Notes')}</th></tr>
           <tr><td>문서 엔진 검토</td><td>플랫폼 개발팀</td><td>한컴오피스 호환 확인</td></tr>
           <tr><td>모바일 UX 테스트</td><td>디자인팀</td><td>iOS / Android 대응</td></tr>
           <tr><td colspan="2"><strong>종합 검토 완료 목표</strong></td><td>2026년 12월 말</td></tr>
@@ -408,7 +409,7 @@ export async function createSampleDocument(kind: SampleTemplateKey): Promise<Ope
           rowCount: 30,
           colCount: 12,
           cells: {
-            '0:0': { raw: '항목', style: { bold: true, bg: '#F1F5F9' } },
+            '0:0': { raw: tx('항목', 'Item'), style: { bold: true, bg: '#F1F5F9' } },
             '0:1': { raw: '수량', style: { bold: true, bg: '#F1F5F9', align: 'right' } },
             '0:2': { raw: '단가(원)', style: { bold: true, bg: '#F1F5F9', align: 'right' } },
             '0:3': { raw: '합계(수식)', style: { bold: true, bg: '#F1F5F9', align: 'right' } },

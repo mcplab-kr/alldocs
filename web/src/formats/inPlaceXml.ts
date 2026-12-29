@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { parsePackageXml, serializeXmlDoc, writePackagePart } from './packageXml';
 import JSZip from 'jszip';
 import { parsePptx } from './pptx';
@@ -202,7 +203,7 @@ function replaceAcrossTextNodes(
     const matchEnd = matchStart + find.length;
 
     if (!spliceTextNodes(textNodes, matchStart, matchEnd, replace)) {
-      throw Error("제어 문자가 있는 원본 구간은 바꿀 수 없습니다.");
+      throw Error(tx('제어 문자가 있는 원본 구간은 바꿀 수 없습니다.', 'Text with control characters can\'t be changed.'));
     }
     totalReplaced++;
     searchFrom = matchStart + replace.length;

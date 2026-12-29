@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
         }
     } catch (t: Throwable) {
         if (u.pathSegments.firstOrNull() != "web") android.util.Log.w("alldocs", "내주기 실패 ${u.path}", t)
-        no(if (t is java.io.FileNotFoundException) 404 else 500, if (t is Extract.Unsupported || t is IllegalStateException) t.message ?: "" else "파일을 읽지 못했습니다")
+        no(if (t is java.io.FileNotFoundException) 404 else 500, if (t is Extract.Unsupported || t is IllegalStateException) t.message ?: "" else L("파일을 읽지 못했습니다", "Couldn't read the file"))
     }
 
     fun emit(ev: String, o: JSONObject) { val js = "window.__ad&&window.__ad(${JSONObject.quote(ev)},${o.toString().replace("\u2028", " ").replace("\u2029", " ")})"; runOnUiThread { web?.evaluateJavascript(js, null) } }
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
     // ── 다른 앱에서 '이 앱으로 열기' ────────────────────────
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i)
         web?.evaluateJavascript("(window.__adDirty?window.__adDirty():false)") { dirty ->
-            if (dirty == "true" && uris(i).isNotEmpty()) AlertDialog.Builder(this).setMessage("지금 고치던 문서를 아직 저장하지 않았습니다. 새 문서를 열까요?").setPositiveButton("새 문서 열기") { _, _ -> take(i, false) }.setNegativeButton("계속 고치기", null).show()
+            if (dirty == "true" && uris(i).isNotEmpty()) AlertDialog.Builder(this).setMessage(L("지금 고치던 문서를 아직 저장하지 않았습니다. 새 문서를 열까요?", "The document you were editing isn't saved. Open the new one anyway?")).setPositiveButton(L("새 문서 열기", "Open new")) { _, _ -> take(i, false) }.setNegativeButton(L("계속 고치기", "Keep editing"), null).show()
             else take(i, false) }
     }
     @Suppress("DEPRECATION")
@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
     // ── 부탁 들어주기 ───────────────────────────────────────
     fun info(): JSONObject = JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName).put("all", Environment.isExternalStorageManager())
         .put("dark", resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES).put("font", resources.configuration.fontScale.toDouble())
-        .put("phone", "${Build.MANUFACTURER} ${Build.MODEL} · 안드로이드 ${Build.VERSION.RELEASE}").put("inset", edges(windowManager.currentWindowMetrics.windowInsets, 0))
+        .put("phone", "${Build.MANUFACTURER} ${Build.MODEL} · ${L("안드로이드", "Android")} ${Build.VERSION.RELEASE}").put("inset", edges(windowManager.currentWindowMetrics.windowInsets, 0))
     /** 폰 막대·카메라 구멍이 차지하는 네 변(화면 단위). 전체화면에서는 껍데기가 여백을 안 주니 화면이 이 값으로 비켜야 한다. ime = 이미 올려 둔 자판 높이 */
     private fun edges(w: WindowInsets, ime: Int): JSONObject { val i = w.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); val k = resources.displayMetrics.density.toDouble()
         return JSONObject().put("top", i.top / k).put("bottom", maxOf(0, i.bottom - ime) / k).put("left", i.left / k).put("right", i.right / k) }
@@ -172,12 +172,12 @@ class MainActivity : ComponentActivity() {
     /** 만든 이에게 메일 — 메일 앱에 글만 채워 넘긴다(보내는 건 사람이). 메일 앱이 없으면 주소를 복사해 준다 */
     fun mail(to: String, title: String, text: String) = runOnUiThread {
         try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$to?subject=${Uri.encode(title)}&body=${Uri.encode(text)}")).putExtra(Intent.EXTRA_EMAIL, arrayOf(to)).putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text)) }
-        catch (_: ActivityNotFoundException) { getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("메일 주소", to)); emit("nomail", JSONObject().put("to", to)) } }
-    fun share(d: Docs.Doc) = runOnUiThread { val u = ShareProvider.uri(d.id); val i = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(u)).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = android.content.ClipData.newRawUri(d.name, u); startActivity(Intent.createChooser(i, "보내기")) }
+        catch (_: ActivityNotFoundException) { getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(L("메일 주소", "Email address"), to)); emit("nomail", JSONObject().put("to", to)) } }
+    fun share(d: Docs.Doc) = runOnUiThread { val u = ShareProvider.uri(d.id); val i = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(u)).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = android.content.ClipData.newRawUri(d.name, u); startActivity(Intent.createChooser(i, L("보내기", "Share"))) }
 
     /** 이 앱이 못 여는 파일(소리·영상 따위)을 다른 앱에 건넨다 */
     fun other(d: Docs.Doc) { val u = ShareProvider.uri(d.id); val i = Intent(Intent.ACTION_VIEW).setDataAndType(u, contentResolver.getType(u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = android.content.ClipData.newRawUri(d.name, u)
-        runOnUiThread { try { startActivity(Intent.createChooser(i, "다른 앱으로 열기").putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))) } catch (_: ActivityNotFoundException) { } } }
+        runOnUiThread { try { startActivity(Intent.createChooser(i, L("다른 앱으로 열기", "Open with")).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))) } catch (_: ActivityNotFoundException) { } } }
     /** 화면 방식: full 전체화면 · bars 위아래 막대 보이기 · awake 안 꺼짐 · bright 밝기(-1 원래대로) · rotate · keys 볼륨키 넘김 */
     fun view(o: JSONObject) = runOnUiThread {
         val c = window.insetsController
@@ -198,12 +198,13 @@ class MainActivity : ComponentActivity() {
     /** 소리로 읽기 — 문장 묶음을 차례로 읽고 지금 읽는 번호를 화면에 알린다. */
     fun speak(o: JSONObject) {
         val list = o.getJSONArray("list"); val from = o.optInt("from"); val rate = o.optDouble("rate", 1.0).toFloat()
-        val go = { t: TextToSpeech -> t.setLanguage(java.util.Locale.KOREAN); t.setSpeechRate(rate); t.stop(); for (i in 0 until list.length()) t.speak(list.getString(i), TextToSpeech.QUEUE_ADD, null, "${from + i}") }
+        val ko = Regex("[가-힣]").containsMatchIn(list.toString()) || korean()          // 글이 한글이면 한국어 목소리, 아니면 폰 언어 목소리
+        val go = { t: TextToSpeech -> t.setLanguage(if (ko) java.util.Locale.KOREAN else java.util.Locale.getDefault()); t.setSpeechRate(rate); t.stop(); for (i in 0 until list.length()) t.speak(list.getString(i), TextToSpeech.QUEUE_ADD, null, "${from + i}") }
         runOnUiThread { val t = tts; if (t != null) go(t) else { var made: TextToSpeech? = null
-            made = TextToSpeech(this) { st -> runOnUiThread { if (st != TextToSpeech.SUCCESS) { emit("speak", JSONObject().put("err", "이 폰에서는 소리로 읽기를 쓸 수 없어요")); return@runOnUiThread }
+            made = TextToSpeech(this) { st -> runOnUiThread { if (st != TextToSpeech.SUCCESS) { emit("speak", JSONObject().put("err", L("이 폰에서는 소리로 읽기를 쓸 수 없어요", "Read aloud isn't available on this phone"))); return@runOnUiThread }
                 made!!.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String) = emit("speak", JSONObject().put("at", id.toInt())); override fun onDone(id: String) = emit("speak", JSONObject().put("done", id.toInt()))
-                    @Deprecated("") override fun onError(id: String) = emit("speak", JSONObject().put("err", "소리를 내지 못했어요. 폰 설정에서 한국어 음성을 내려받아 주세요")) })
+                    @Deprecated("") override fun onError(id: String) = emit("speak", JSONObject().put("err", L("소리를 내지 못했어요. 폰 설정에서 한국어 음성을 내려받아 주세요", "Couldn't read aloud. Download a voice for this language in your phone's settings"))) })
                 tts = made; go(made!!) } } } }
     }
     fun quiet() = runOnUiThread { tts?.stop() }
@@ -211,7 +212,7 @@ class MainActivity : ComponentActivity() {
     fun printPdf(name: String, f: File) = runOnUiThread {
         getSystemService(PrintManager::class.java).print(name, object : PrintDocumentAdapter() {
             override fun onLayout(o: PrintAttributes?, n: PrintAttributes?, c: CancellationSignal?, cb: LayoutResultCallback, x: Bundle?) { if (c?.isCanceled == true) cb.onLayoutCancelled() else cb.onLayoutFinished(PrintDocumentInfo.Builder(name.substringBeforeLast('.') + ".pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), o != n) }
-            override fun onWrite(p: Array<out PageRange>?, d: ParcelFileDescriptor, c: CancellationSignal?, cb: WriteResultCallback) { Thread { try { ParcelFileDescriptor.AutoCloseOutputStream(d).use { o -> f.inputStream().use { it.copyTo(o) } }; cb.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) } catch (t: Exception) { cb.onWriteFailed("인쇄 자료를 만들지 못했습니다") } }.start() }
+            override fun onWrite(p: Array<out PageRange>?, d: ParcelFileDescriptor, c: CancellationSignal?, cb: WriteResultCallback) { Thread { try { ParcelFileDescriptor.AutoCloseOutputStream(d).use { o -> f.inputStream().use { it.copyTo(o) } }; cb.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) } catch (t: Exception) { cb.onWriteFailed(L("인쇄 자료를 만들지 못했습니다", "Couldn't prepare the print data")) } }.start() }
         }, null)
     }
 

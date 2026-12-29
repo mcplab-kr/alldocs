@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { ALL_ACCEPTED_EXTENSIONS } from '../formats/registry';
 import { isIosTauriRuntime, isTauriRuntime } from './runtime';
 import { AD } from '../ad/files';
@@ -35,7 +36,7 @@ export async function fileSha256(input: ArrayBuffer | Uint8Array) {
     const data = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(data), (b) => b.toString(16).padStart(2, '0')).join('');
   }
-  if (!isTauriRuntime()) throw Error('이 환경에서는 파일의 해시를 확인할 수 없습니다.');
+  if (!isTauriRuntime()) throw Error(tx('이 환경에서는 파일의 해시를 확인할 수 없습니다.', 'The file can\'t be verified here.'));
   const { invoke } = await import('@tauri-apps/api/core');
   return invoke<string>('render_sha256', bytes);
 }
@@ -44,7 +45,7 @@ export async function fileSha256(input: ArrayBuffer | Uint8Array) {
 // asks for the actual file and checks its fingerprint under file coordination.
 export async function updateIosOriginal(name: string, original: Uint8Array, bytes: Uint8Array) {
   if (!isIosTauriRuntime() || original.length > 64 * 1024 * 1024 || bytes.length > 64 * 1024 * 1024) {
-    throw Error('원본을 안전하게 교체할 수 없습니다. 사본으로 저장하세요.');
+    throw Error(tx('원본을 안전하게 교체할 수 없습니다. 사본으로 저장하세요.', 'The original can\'t be replaced safely. Save a copy instead.'));
   }
   const { invoke } = await import('@tauri-apps/api/core');
   const headers = { 'x-opendocs-name': encodeURIComponent(name), 'x-opendocs-sha256': await fileSha256(original) };
@@ -57,7 +58,7 @@ export async function updateIosOriginal(name: string, original: Uint8Array, byte
       throw error instanceof Error ? error : Error(message);
     });
   if (saved === false) throw new DOMException('Save cancelled', 'AbortError');
-  if (saved !== true) throw Error('원본 저장 결과를 확인하지 못했습니다.');
+  if (saved !== true) throw Error(tx('원본 저장 결과를 확인하지 못했습니다.', 'Couldn\'t verify the saved file.'));
   return { savedName: name, handle: undefined, nativePath: undefined };
 }
 
@@ -243,7 +244,7 @@ export async function readSavedFileBack(target: { nativePath?: string; handle?: 
 export async function readCurrentFile(doc: { name: string; nativePath?: string; nativeHandle?: unknown }) {
   if (doc.nativePath) return (await readNativeFilePath(doc.nativePath)).bytes;
   const handle = doc.nativeHandle as BrowserFileHandle | undefined;
-  if (!handle?.getFile) throw Error('이 파일은 다시 선택해야 합니다.');
+  if (!handle?.getFile) throw Error(tx('이 파일은 다시 선택해야 합니다.', 'Please choose this file again.'));
   return new Uint8Array(await (await handle.getFile()).arrayBuffer());
 }
 
@@ -263,7 +264,7 @@ export async function saveBytesToDisk(
   const verifyOriginal = (current: Uint8Array) => {
     const expected = options?.expectedBytes;
     if (expected && (current.length !== expected.length || current.some((v,i)=>v !== expected[i]))) {
-      throw new DOMException('원본 파일이 변경되었습니다. 다시 열거나 다른 이름으로 저장하세요.', 'InvalidModificationError');
+      throw new DOMException(tx('원본 파일이 변경되었습니다. 다시 열거나 다른 이름으로 저장하세요.', 'The original file changed. Reopen it or save under another name.'), 'InvalidModificationError');
     }
   };
   // iOS exports a populated copy through Files, never a temporary import path.
@@ -294,7 +295,7 @@ export async function saveBytesToDisk(
     }
 
     if (options?.protectedPath && targetPath.normalize().toLowerCase() === options.protectedPath.normalize().toLowerCase()) {
-      throw Error('원본 파일과 다른 저장 위치를 선택하세요.');
+      throw Error(tx('원본 파일과 다른 저장 위치를 선택하세요.', 'Choose a location other than the original file.'));
     }
     const expected = options?.nativePath === targetPath ? options?.expectedBytes : undefined;
     if (expected) verifyOriginal((await readNativeFilePath(targetPath)).bytes);
@@ -308,7 +309,7 @@ export async function saveBytesToDisk(
         expectedSha256: expected ? await fileSha256(expected) : null,
       }).catch((error: unknown) => {
         if (/ORIGINAL_CHANGED|저장 중 원본 파일이 변경/.test(String(error))) {
-          throw new DOMException('원본 파일이 변경되었습니다. 변경 내용을 비교하세요.', 'InvalidModificationError');
+          throw new DOMException(tx('원본 파일이 변경되었습니다. 변경 내용을 비교하세요.', 'The original file changed. Compare the changes.'), 'InvalidModificationError');
         }
         throw error;
       });
@@ -355,7 +356,7 @@ export async function saveBytesToDisk(
       });
       const protectedFile = options?.protectedHandle as BrowserFileHandle | undefined;
       if (protectedFile && (handle === protectedFile || await handle.isSameEntry?.(protectedFile))) {
-        throw new DOMException('원본 파일과 다른 저장 위치를 선택하세요.', 'InvalidModificationError');
+        throw new DOMException(tx('원본 파일과 다른 저장 위치를 선택하세요.', 'Choose a location other than the original file.'), 'InvalidModificationError');
       }
       if (options?.expectedBytes && existingHandle && (handle === existingHandle || await handle.isSameEntry?.(existingHandle))) {
         verifyOriginal(new Uint8Array(await (await handle.getFile()).arrayBuffer()));

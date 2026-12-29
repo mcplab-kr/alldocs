@@ -68,7 +68,7 @@ import type { BatchInputItem, BatchOperation } from './platform/batchProcessor';
 import { useWorkspace } from './hooks/useWorkspace';
 import { useVirtualKeyboard } from './hooks/mobileViewport';
 import { useProAccess } from './hooks/useProAccess';
-import { t } from './i18n';
+import { isEnglish, t } from './i18n';
 import { useLocale } from './hooks/useLocale';
 import { FormatBadge } from './components/FormatBadge';
 import { WelcomeView } from './components/WelcomeView';
@@ -233,7 +233,7 @@ export function App() {
   const looseOk = useRef(new Set<string>());
   const saveNow = useRef<(o?: { forceSaveAs?: boolean }) => Promise<void>>(undefined);
   const notify = useCallback((type: 'ok' | 'error', message: string) => {
-    setToast({ type, message });
+    setToast({ type, message: isEnglish() && /[가-힣]{2}/.test(message) && type === 'error' ? "This can't be done with this file. Try a copy or another format." : message });
   }, []);
 
   useEffect(() => {
@@ -251,7 +251,7 @@ export function App() {
       const n = staleCount(data);
       if (!n) return;
       staleTold.current.add(id);
-      notify('error', `계산식 ${n}칸은 여기서 다시 계산하지 못해 예전 값이 보여요. 엑셀에서 열면 새로 계산돼요.`);
+      notify('error', t(`계산식 ${n}칸은 여기서 다시 계산하지 못해 예전 값이 보여요. 엑셀에서 열면 새로 계산돼요.`, `${n} formula cells can't be recalculated here, so they show their last values. Excel will update them.`));
     }, 900);
     return () => clearTimeout(timer);
   }, [activeDoc, notify]);
@@ -372,7 +372,7 @@ export function App() {
         const { doc, bytes, draft } = await openFirst();
         if (draft !== undefined) { adoptDraft(doc, bytes, draft); rememberSource(doc, bytes); if (doc.nativeHandle) diskSources.current.set(doc.id, bytes); }
         await addOpenedDocs([doc], draft === undefined ? [bytes] : undefined);
-      } catch (error) { setOpenError((error as Error).message || '문서를 열지 못했어요'); }
+      } catch (error) { setOpenError((error as Error).message || t('문서를 열지 못했어요', 'Couldn\'t open the document')); }
     })();
   }, [addOpenedDocs, adoptDraft, rememberSource]);
 
@@ -686,7 +686,7 @@ export function App() {
             }),
           );
         }
-        if (AD && idOf(handle) && handle !== activeDoc.nativeHandle) { notify('ok', '저장했어요'); await (await import('./ad/open')).moveTo(activeDoc.id, idOf(handle)); return; }
+        if (AD && idOf(handle) && handle !== activeDoc.nativeHandle) { notify('ok', t('저장했어요', 'Saved')); await (await import('./ad/open')).moveTo(activeDoc.id, idOf(handle)); return; }
         if (handle || nativePath) {
           diskSources.current.set(activeDoc.id, bytes);
           setExternalChangedId(id => id === activeDoc.id ? null : id);
@@ -699,7 +699,7 @@ export function App() {
         const result = downloadOnly ? t(' 기기 저장 완료 · 다운로드한 파일을 확인하세요.', ' saved locally. Check the downloaded file.')
           : options?.updateOriginal ? t(' 원본에 저장했습니다.', " saved to the original file.") : ios ? t(' 파일 앱으로 내보냈습니다.', " exported to Files.") : t(' 저장 완료', " saved");
         const verifyTag = AD ? '' : verification.status === 'verified' ? t(' · 재열기 검증 완료', ' · Reopen verified') : '';
-        notify('ok', AD ? `저장했어요${fitNotice ? ' · ' + fitNotice : ''}` : savedName + result + verifyTag + (fitNotice ? ' · ' + fitNotice : ''));
+        notify('ok', AD ? `${t('저장했어요', 'Saved')}${fitNotice ? ' · ' + fitNotice : ''}` : savedName + result + verifyTag + (fitNotice ? ' · ' + fitNotice : ''));
       } catch (err) {
         if ((err as DOMException)?.name === 'AbortError') return;
         if ((err as DOMException)?.name === 'InvalidModificationError' &&
@@ -709,7 +709,7 @@ export function App() {
         // new layout result. Actual file-write errors are always reported.
         if (checkingForm && bridgeDoc.current?.payload !== activeDoc.payload) return;
         const message = (err as Error).message || t('저장 중 오류가 발생했습니다.', "Could not save this document.");
-        if (AD && layoutLocked && message.startsWith('원본 고정')) {
+        if (AD && layoutLocked && message.startsWith(t('원본 고정', 'Original locked'))) {
           // 모양이 조금 달라진다고 저장을 막지 않는다 — 까닭을 보이고 그대로 저장할지 묻는다(바로 전 판은 앱이 보관)
           const go = async () => {
             looseOk.current.add(requestedId);
@@ -720,7 +720,7 @@ export function App() {
           if (looseOk.current.has(requestedId)) setTimeout(() => void go()); else askLoose(message, go);
           return;
         }
-        if (!layoutLocked && !options?.convertCopy && message.includes('변환 사본')) {
+        if (!layoutLocked && !options?.convertCopy && message.includes(t('변환 사본', 'Converted copy'))) {
           setCopyRequest({id:activeDoc.id,reason:message});
         } else notify('error',message);
       } finally {
@@ -1580,7 +1580,7 @@ export function App() {
             </div>
           )}
           {!activeDoc && AD ? (
-            <div className="ad-wait">{openError ? <p role="alert">{openError}</p> : <><i aria-hidden="true" /><span>문서를 여는 중이에요</span></>}</div>
+            <div className="ad-wait">{openError ? <p role="alert">{openError}</p> : <><i aria-hidden="true" /><span>{t('문서를 여는 중이에요', 'Opening document')}</span></>}</div>
           ) : !activeDoc ? (
             <WelcomeView
               proAction={proEntry(true)}

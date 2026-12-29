@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 import { marked } from 'marked';
 import type { OpenDocument, SheetData, WorkbookModel } from '../types/document';
 import { cellKey, evaluateCellValue, formatCellDisplay } from '../formats/spreadsheet';
@@ -373,7 +374,7 @@ async function buildOriginalOfficePrintPreview(
       if (!markup || '__TAURI_INTERNALS__' in window || format === 'hwp' || format === 'hwpx') {
         await layout.render(canvas, index, imageWidth, 1);
         signal?.throwIfAborted();
-        if (layout.hasMissingParts?.()) throw Error('표시되지 않은 요소가 있어 원본 양식을 인쇄할 수 없습니다.');
+        if (layout.hasMissingParts?.()) throw Error(tx('표시되지 않은 요소가 있어 원본 양식을 인쇄할 수 없습니다.', 'Some items aren\'t shown, so the original layout can\'t be printed.'));
         dataUrl = canvas.toDataURL('image/png');
         if (!dataUrl.startsWith('data:image/png;')) throw new Error('Invalid print image');
         if (layout.textRuns && (format !== 'pdf' || fit)) {
@@ -448,7 +449,7 @@ export async function buildPrintPreview(
   const original = settings.officeSource === 'original' ? getOriginalPrintSource(doc) : undefined;
   if (settings.officeSource === 'layout') {
     const source = getOriginalPrintSource(doc);
-    if (!source || source.format === 'ods') throw Error('원본 레이아웃이 없습니다.');
+    if (!source || source.format === 'ods') throw Error(tx('원본 레이아웃이 없습니다.', 'There is no original layout.'));
     const current = await currentPrintSource(doc);
     return buildOriginalOfficePrintPreview(doc.name, current, settings.spreadsheetScope === 'all', signal, undefined, settings.pageRange);
   }
@@ -513,7 +514,7 @@ async function buildEditorPrintPreview(doc: OpenDocument, settings: PrintSetting
       const data = doc.payload.data;
       const { prepareOriginal } = await import('../formats/richInPlaceDiff');
       const result = await prepareOriginal(data);
-      if (!result) throw Error('원본 형식으로 편집 내용을 준비할 수 없습니다.');
+      if (!result) throw Error(tx('원본 형식으로 편집 내용을 준비할 수 없습니다.', 'Couldn\'t prepare your edits in the original format.'));
       const {bytes} = result;
       return await buildOriginalOfficePrintPreview(doc.name, { format: doc.format, bytes }, false, signal, settings, settings.pageRange);
     } catch (error) {

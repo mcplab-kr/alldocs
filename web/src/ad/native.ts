@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n';
 /** 화면 ↔ 폰 다리. 폰 쪽 짝은 android/…/Bridge.kt 이다. */
 export type Kind = 'hwp' | 'word' | 'sheet' | 'slide' | 'pdf' | 'text' | 'code' | 'book' | 'comic' | 'cad' | 'zip' | 'etc';
 export interface Doc {
@@ -18,7 +19,7 @@ declare global {
 
 /** 바로 답이 오는 부탁. 안 되면 사람 말로 된 까닭을 담아 던진다. */
 export function call<T = unknown>(name: string, args: object = {}): T {
-  if (!window.ADNative) throw Error('앱 안에서만 쓸 수 있어요');
+  if (!window.ADNative) throw Error(tx('앱 안에서만 쓸 수 있어요', 'Only works inside the app'));
   const r = JSON.parse(window.ADNative.call(name, JSON.stringify(args))) as { ok?: T; err?: string };
   if (r.err) throw Error(r.err);
   return r.ok as T;
@@ -75,7 +76,7 @@ export async function stash(bytes: Uint8Array): Promise<string> {
 }
 export async function readFile(id: number): Promise<{ bytes: Uint8Array; mtime: number }> {
   const r = await fetch(`/f/${id}?t=${Date.now()}`);
-  if (!r.ok) throw Error(await r.text() || '파일을 읽지 못했어요');
+  if (!r.ok) throw Error(await r.text() || tx('파일을 읽지 못했어요', 'Couldn\'t read the file'));
   return { bytes: new Uint8Array(await r.arrayBuffer()), mtime: Number(r.headers.get('X-Mtime')) };
 }
 /** 이 화면이 맡은 문서의 정보(열 때 한 번) */

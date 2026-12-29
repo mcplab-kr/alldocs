@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 /** 메모(코멘트). 파일 형식마다 어댑터 하나씩, 화면은 이 꼴만 안다. */
 export interface Memo {
   id: string; who: string; /** 단 때(ms). 모르면 0 */ at: number; text: string; /** 메모가 붙은 글 */ on: string;
@@ -22,7 +23,7 @@ export interface Notes {
   locate?(): Promise<void>;
   free?(): void;
 }
-export const NOPE = '이 자리에는 메모를 달 수 없어요. 글자 위를 눌러 주세요';
+export const NOPE = tx('이 자리에는 메모를 달 수 없어요. 글자 위를 눌러 주세요', 'You can\'t comment here. Tap some text');
 /** 띄어쓰기를 뺀 글자 순번 */
 export const bare = (s: string) => s.replace(/\s+/g, '');
 /** at 글자가 든 낱말의 [시작, 끝) */

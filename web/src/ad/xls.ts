@@ -3,6 +3,7 @@
  * 값·수식·병합·열 너비는 SheetJS 가 읽고, SheetJS 무료판이 안 주는 글꼴·색·테두리·맞춤은
  * 파일의 FONT·XF·PALETTE 기록을 직접 읽어 붙인다(기록 배치 = 마이크로소프트 [MS-XLS] 공개 문서).
  */
+import { t as tx } from '../i18n';
 import * as X from 'xlsx';
 import type { Border, Borders, Cell, Font } from 'exceljs';
 
@@ -65,7 +66,7 @@ export async function xlsToXlsx(bytes: Uint8Array): Promise<Uint8Array> {
   // 엑셀 95 이전 파일만 한글이 옛 완성형(cp949)이다 — 그때만 글자표를 불러온다
   if (!new TextDecoder('utf-16le').decode(bytes.subarray(0, bytes.length & ~1)).includes('Workbook')) X.set_cptable(await import('xlsx/dist/cpexcel.full.mjs'));
   try { wb = X.read(bytes, { type: 'array', cellFormula: true, cellNF: true, cellDates: false, codepage: 949 }); }
-  catch (e) { throw Error(/password|encrypt/i.test((e as Error).message) ? '암호가 걸린 옛 엑셀 파일이라 열 수 없어요.' : '옛 엑셀 파일을 읽지 못했어요. 파일이 손상됐을 수 있어요.'); }
+  catch (e) { throw Error(/password|encrypt/i.test((e as Error).message) ? tx('암호가 걸린 옛 엑셀 파일이라 열 수 없어요.', 'This old Excel file is password-protected and can\'t be opened.') : tx('옛 엑셀 파일을 읽지 못했어요. 파일이 손상됐을 수 있어요.', 'Couldn\'t read this old Excel file. It may be damaged.')); }
   const file = X.CFB.read(bytes, { type: 'array' }) as unknown as { FileIndex: { name: string; content?: ArrayLike<number> }[] };
   const raw = file.FileIndex.find((f) => f.name === 'Workbook')?.content; const look = raw ? looks(Uint8Array.from(raw)) : { xfs: [], sheets: [] };
   const { default: Excel } = await import('exceljs'); const out = new Excel.Workbook(); const names = new Set<string>(); const lost = new Set<string>();

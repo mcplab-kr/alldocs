@@ -1,3 +1,4 @@
+import { t as tx } from '../../i18n';
 import type { PrintTextRun } from '../../platform/officeLayout';
 import type { Kind } from '../native';
 import { expect, faces, type Change, type Memo, type Notes } from './types';
@@ -16,7 +17,7 @@ export async function openNotes(kind: Kind, bytes: Uint8Array, sheet: Sheet): Pr
 /** 바꾸고, 새 파일을 다시 열어 메모가 맞는지 확인한 뒤에만 돌려준다. */
 export async function change(now: Notes, c: Change, open: (b: Uint8Array) => Promise<Notes>): Promise<{ bytes: Uint8Array; notes: Notes }> {
   const want = expect(now.list, c); const bytes = await now.apply(c); const notes = await open(bytes);
-  if (JSON.stringify(faces(notes.list)) !== JSON.stringify(want)) { notes.free?.(); throw Error('메모가 제대로 들어가지 않아 저장하지 않았어요'); }
+  if (JSON.stringify(faces(notes.list)) !== JSON.stringify(want)) { notes.free?.(); throw Error(tx('메모가 제대로 들어가지 않아 저장하지 않았어요', 'Not saved: the comment didn\'t go in correctly')); }
   return { bytes, notes };
 }
 /** 메모와 답글을 묶어 문서 차례로 */
